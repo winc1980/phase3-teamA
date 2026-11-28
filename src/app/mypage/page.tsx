@@ -60,7 +60,7 @@ export default function Mypage() {
             return (
               <li key={course.id}>
                 <Link
-                  href={`/courses/${course.id}`}
+                  href={`/class-detail/${course.id}`}
                   className="block rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-[#8e1728] hover:shadow-md"
                 >
                   {/* 授業名と先生の名前 */}
