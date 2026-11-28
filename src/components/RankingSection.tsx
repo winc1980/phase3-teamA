@@ -1,8 +1,32 @@
+"use client";
+
 import Link from "next/link";
-import { averageEasy, courses, stars } from "@/data/dummy";
+import { averageEasy, averageInteresting, courses , stars ,overallScore } from "@/data/dummy";
+import { useState } from "react";
 
 export default function RankingSection() {
-  return (
+  const [rankingType, setRankingType] = useState<
+          "popular" | "easy" | "interesting"
+        >("popular");
+
+  const sortedCourses = [...courses].sort((a, b) => {
+
+  if (rankingType === "popular") {
+    return overallScore(b) - overallScore(a);
+  }
+
+  if (rankingType === "easy") {
+    return averageEasy(b) - averageEasy(a);
+  }
+
+  if (rankingType === "interesting") {
+    return averageInteresting(b) - averageInteresting(a);
+  }
+
+  return 0;
+});
+  
+        return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <h2 className="text-lg font-bold text-zinc-900">
@@ -35,19 +59,36 @@ export default function RankingSection() {
       <div className="grid grid-cols-3 overflow-hidden rounded-lg bg-zinc-200 p-1 text-xs font-bold sm:text-sm">
         <button
           type="button"
-          className="rounded-md bg-[#8e1728] py-2 text-white shadow-sm"
+          onClick={() => setRankingType("popular")}
+          className={`rounded-md py-2 ${
+            rankingType === "popular"
+              ? "bg-[#8e1728] text-white shadow-sm"
+              : "text-zinc-700 hover:bg-zinc-300/60"
+            }`}
         >
           ♛ 総合人気
         </button>
+
         <button
           type="button"
-          className="rounded-md py-2 text-zinc-700 hover:bg-zinc-300/60"
+          onClick={() => setRankingType("easy")}
+          className={`rounded-md py-2 ${
+            rankingType === "easy"
+              ? "bg-[#8e1728] text-white shadow-sm"
+              : "text-zinc-700 hover:bg-zinc-300/60"
+            }`}
         >
           ☆ 楽単ランキング
         </button>
+
         <button
           type="button"
-          className="rounded-md py-2 text-zinc-700 hover:bg-zinc-300/60"
+          onClick={() => setRankingType("interesting")}
+          className={`rounded-md py-2 ${
+            rankingType === "interesting"
+              ? "bg-[#8e1728] text-white shadow-sm"
+              : "text-zinc-700 hover:bg-zinc-300/60"
+            }`}
         >
           ♡ 面白さランキング
         </button>
@@ -55,15 +96,14 @@ export default function RankingSection() {
 
       {/* ランキングカード一覧 */}
       <ul className="grid grid-cols-1 gap-3 pt-1">
-        {courses.map((course, index) => {
+        {sortedCourses.map((course, index) => {
           const rank = index + 1;
           const avg = averageEasy(course);
+          const funAvg = averageInteresting(course);
 
-          const funScores = [4.2, 4.6, 2.5];
-          const funAvg = funScores[index % funScores.length];
           const fullHearts = Math.round(funAvg);
           const heartMarks =
-            "♥".repeat(fullHearts) + "♡".repeat(5 - fullHearts);
+          "♥".repeat(fullHearts) + "♡".repeat(5 - fullHearts);
 
           const courseTagsList = [
             ["過去問あり", "出席ゆるい", "テスト重視"],
