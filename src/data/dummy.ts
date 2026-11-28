@@ -43,7 +43,7 @@ export const courses: Course[] = [
     id: 3,
     name: "英語1",
     teacher: "田中先生",
-    faculty: "基幹",
+    faculty: "基幹理工",
     day: "月",
     period: 2,
     reviews: [{ id: 2, easy: 2, text: "期末試験が難しい。単位が来れば御の字。", helpful: 1 ,interesting: 4}],
@@ -67,3 +67,43 @@ export function stars(score: number): string {
   return "★".repeat(n) + "☆".repeat(5 - n);
 }
 
+// 全授業の平均評価を計算
+export function overallAverage(): {
+  easy: number;
+  interesting: number;
+} {
+  const allReviews = courses.flatMap((course) => course.reviews);
+
+  if (allReviews.length === 0) {
+    return { easy: 0, interesting: 0 };
+  }
+
+  const easy =
+    allReviews.reduce((sum, review) => sum + review.easy, 0) /
+    allReviews.length;
+
+  const interesting =
+    allReviews.reduce((sum, review) => sum + review.interesting, 0) /
+    allReviews.length;
+
+  return { easy, interesting };
+}
+
+
+export function overallScore(course: Course): number {
+  const count = course.reviews.length;
+  const standardCount = 10;
+
+  const allAverage = overallAverage();
+
+  const easy =
+    (count * averageEasy(course) + standardCount * allAverage.easy) /
+    (count + standardCount);
+
+  const interesting =
+    (count * averageInteresting(course) +
+      standardCount * allAverage.interesting) /
+    (count + standardCount);
+
+  return (easy + interesting) / 2;
+}
