@@ -1,32 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { averageEasy, averageInteresting, courses , stars ,overallScore } from "@/data/dummy";
 import { useState } from "react";
+import { Hearts } from "@/components/hearts";
+import { Stars } from "@/components/stars";
+import {
+  averageEasy,
+  averageInteresting,
+  courses,
+  overallScore,
+} from "@/data/dummy";
 
-export default function RankingSection() {
+type RankingSectionProps = {
+  /** 表示する最大件数（指定しない場合は全件表示） */
+  limit?: number;
+  /** 「もっと順位を見る」ボタンを表示するか（デフォルトは表示する） */
+  showMoreLink?: boolean;
+};
+
+export default function RankingSection({
+  limit,
+  showMoreLink = true,
+}: RankingSectionProps) {
   const [rankingType, setRankingType] = useState<
-          "popular" | "easy" | "interesting"
-        >("popular");
+    "popular" | "easy" | "interesting"
+  >("popular");
 
   const sortedCourses = [...courses].sort((a, b) => {
+    if (rankingType === "popular") {
+      return overallScore(b) - overallScore(a);
+    }
+    if (rankingType === "easy") {
+      return averageEasy(b) - averageEasy(a);
+    }
+    if (rankingType === "interesting") {
+      return averageInteresting(b) - averageInteresting(a);
+    }
+    return 0;
+  });
 
-  if (rankingType === "popular") {
-    return overallScore(b) - overallScore(a);
-  }
+  // limit が指定されていればその件数だけ表示、なければ全件表示
+  const displayedCourses = limit
+    ? sortedCourses.slice(0, limit)
+    : sortedCourses;
 
-  if (rankingType === "easy") {
-    return averageEasy(b) - averageEasy(a);
-  }
-
-  if (rankingType === "interesting") {
-    return averageInteresting(b) - averageInteresting(a);
-  }
-
-  return 0;
-});
-  
-        return (
+  return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <h2 className="text-lg font-bold text-zinc-900">
@@ -64,7 +82,7 @@ export default function RankingSection() {
             rankingType === "popular"
               ? "bg-[#8e1728] text-white shadow-sm"
               : "text-zinc-700 hover:bg-zinc-300/60"
-            }`}
+          }`}
         >
           ♛ 総合人気
         </button>
@@ -76,7 +94,7 @@ export default function RankingSection() {
             rankingType === "easy"
               ? "bg-[#8e1728] text-white shadow-sm"
               : "text-zinc-700 hover:bg-zinc-300/60"
-            }`}
+          }`}
         >
           ☆ 楽単ランキング
         </button>
@@ -88,7 +106,7 @@ export default function RankingSection() {
             rankingType === "interesting"
               ? "bg-[#8e1728] text-white shadow-sm"
               : "text-zinc-700 hover:bg-zinc-300/60"
-            }`}
+          }`}
         >
           ♡ 面白さランキング
         </button>
@@ -96,14 +114,10 @@ export default function RankingSection() {
 
       {/* ランキングカード一覧 */}
       <ul className="grid grid-cols-1 gap-3 pt-1">
-        {sortedCourses.map((course, index) => {
+        {displayedCourses.map((course, index) => {
           const rank = index + 1;
           const avg = averageEasy(course);
           const funAvg = averageInteresting(course);
-
-          const fullHearts = Math.round(funAvg);
-          const heartMarks =
-          "♥".repeat(fullHearts) + "♡".repeat(5 - fullHearts);
 
           const courseTagsList = [
             ["過去問あり", "出席ゆるい", "テスト重視"],
@@ -135,7 +149,7 @@ export default function RankingSection() {
               <Link
                 href={`/class-detail/${course.id}`}
                 className="flex items-start gap-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-[#8e1728] hover:shadow-md"
-                 >
+              >
                 <div className="flex flex-col items-center justify-center pt-0.5">
                   <span className={`text-2xl leading-none ${crownColor}`}>
                     ♛
@@ -157,21 +171,22 @@ export default function RankingSection() {
                     </div>
                   </div>
 
+                  {/* Stars と Hearts コンポーネントを使用 */}
                   <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm">
                     {course.reviews.length > 0 ? (
                       <>
-                        <span className="font-bold text-amber-500">
-                          {stars(avg)}{" "}
-                          <span className="ml-0.5 text-zinc-800">
+                        <div className="flex items-center gap-1">
+                          <Stars rating={avg} />
+                          <span className="font-bold text-zinc-800">
                             {avg.toFixed(1)}
                           </span>
-                        </span>
-                        <span className="font-bold text-rose-600">
-                          {heartMarks}{" "}
-                          <span className="ml-0.5 text-zinc-800">
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Hearts rating={funAvg} />
+                          <span className="font-bold text-zinc-800">
                             {funAvg.toFixed(1)}
                           </span>
-                        </span>
+                        </div>
                         <span className="text-xs text-zinc-500">
                           （口コミ {course.reviews.length}件）
                         </span>
@@ -212,28 +227,30 @@ export default function RankingSection() {
       </ul>
 
       {/* もっと順位を見るボタン */}
-      <div className="pt-4 pb-2 text-center">
-        <Link
-          href="/rankings"
-          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white px-6 py-2.5 text-sm font-bold text-zinc-700 shadow-sm transition hover:border-[#8e1728] hover:bg-zinc-50 hover:text-[#8e1728]"
-        >
-          <span>もっと順位を見る</span>
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
+      {showMoreLink && (
+        <div className="pt-4 pb-2 text-center">
+          <Link
+            href="/rankings"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white px-6 py-2.5 text-sm font-bold text-zinc-700 shadow-sm transition hover:border-[#8e1728] hover:bg-zinc-50 hover:text-[#8e1728]"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-            />
-          </svg>
-        </Link>
-      </div>
+            <span>もっと順位を見る</span>
+            <svg
+              aria-hidden="true"
+              className="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+              />
+            </svg>
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
