@@ -1,11 +1,10 @@
 import { AuthShell } from "@/components/auth/auth-shell";
-import Link from "next/link";
+import { AuthTabs } from "@/components/auth/auth-tabs";
 
 export default function LoginPage() {
   return (
-    <AuthShell active="login">
-        test
-        {/* <LoginForm /> */}
+    <AuthShell>
+        <AuthTabs defaultTab="login" />
     </AuthShell>
   );
 }
