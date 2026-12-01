@@ -60,18 +60,28 @@ export default async function ClassDetail({ params }: { params: Promise<{ id: st
                     </div>
                 </div>
 
-                <div className="bg-white border rounded-xl border-gray-300 grid grid-cols-5 grid-rows-3 p-4 text-center shadow-sm border-[#8e1728]">
+                <div className="bg-white border rounded-xl border-gray-300 grid grid-cols-3 grid-rows-3 p-4 text-center shadow-sm border-[#8e1728] font-bold">
                     <div className="col-start-1 col-end-2 text-bold text-xl text-black">
                         成績評価の割合
                     </div>
                     <div className="row-start-2 col-start-1 col-end-6 bg-red border rounded-xl border-gray-300 grid grid-cols-10 p-4 mx-4">
                         
                     </div>
-                    <div className="text-gray-500 text-s row-start-3">対象:{course?.faculty}</div>
-                    <div className="text-gray-500 text-s row-start-3">学期</div>
-                    <div className="text-gray-500 text-s row-start-3">時限:{course?.day}曜{course?.period}限</div>
-                    <div className="text-gray-500 text-s row-start-3">単位</div>
-                    <div className="text-gray-500 text-s row-start-3">人数</div>
+                    <div className="text-gray-600 text-s row-start-3">対象:{course?.faculty}</div>
+                    <div className="text-gray-600 text-s row-start-3">学期:{course?.semester}</div>
+                    <div className="text-gray-600 text-s row-start-3">時限:{course?.day}曜{course?.period}限</div>
+                    <div className="text-gray-600 text-s row-start-4">単位:{course?.credits}単位</div>
+                    <div className="text-gray-600 text-s row-start-4">人数:{course?.studentcount}人</div>
+                    <div className="text-gray-600 text-s row-start-4">
+                        出欠:
+                        {course.attendance === 1
+                            ? "出欠あり"
+                            : course.attendance === 2
+                            ? "時々あり"
+                            : course.attendance === 3
+                                ? "出欠なし"
+                                : "未設定"}
+                        </div>
                 </div>
                 <div className="grid grid-cols-1 gap-3 shadow-sm hover:border-[#8e1728]">
                     <ReviewButton courseTitle={course.name} />

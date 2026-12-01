@@ -15,6 +15,10 @@ export type Course = {
   day: string;
   period: number;
   reviews: Review[];
+  semester: string;
+  credits:number;
+  studentcount:number;
+  attendance:number;//出欠の有無は1、2、３の順で有り、時々あり、なし
 };
 
 export const courses: Course[] = [
@@ -26,9 +30,13 @@ export const courses: Course[] = [
     day: "月",
     period: 2,
     reviews: [
-      { id: 1, easy: 4 , interesting: 4, text: "出欠はゆるい。テストは過去問から多めに出る。", helpful: 8 },
+      { id: 1, easy: 4, interesting: 4, text: "出欠はゆるい。テストは過去問から多めに出る。", helpful: 8 },
       { id: 2, easy: 5, interesting: 3, text: "説明が丁寧で質問しやすい。", helpful: 3 },
     ],
+    semester: "前期",
+    credits: 2,
+    studentcount: 50,
+    attendance: 1,
   },
   {
     id: 2,
@@ -38,6 +46,10 @@ export const courses: Course[] = [
     day: "月",
     period: 2,
     reviews: [{ id: 3, easy: 3, interesting:3, text: "毎週の課題が重い。でも力はつく。", helpful: 5 }],
+    semester:"後期",
+    credits:3,
+    studentcount:80,
+    attendance:1,
   },
   {
     id: 3,
@@ -47,6 +59,10 @@ export const courses: Course[] = [
     day: "月",
     period: 2,
     reviews: [{ id: 2, easy: 2, text: "期末試験が難しい。単位が来れば御の字。", helpful: 1 ,interesting: 4}],
+    semester:"春学期",
+    credits:2,
+    studentcount:30,
+    attendance:2,
   },
 ];
 
