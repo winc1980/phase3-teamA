@@ -3,66 +3,13 @@ import {averageEasy ,averageInteresting, courses} from "@/data/dummy";
 import Header from "@/app/layout";
 import FavButton from "@/components/fav";
 import { notFound } from "next/navigation";
-import {stars } from "@/data/dummy";
+import { Hearts } from "@/components/hearts";
+import { Stars } from "@/components/stars";
+import { ReviewButton } from "@/components/ReviewButton";
+import { ReportButton } from "@/components/ReportButton";
 
 export function generateStaticParams() {
   return courses.map((c) => ({ id: String(c.id) }));
-}
-
-
-function Hearts({ rating }: { rating: number }) {
-    return (
-        <div className="flex text-3xl">
-            {Array.from({ length: 5 }, (_, i) => {
-                const percentage = Math.max(
-                    0,
-                    Math.min(1, rating - i)
-                ) * 100;
-
-                return (
-                    <span
-                        key={i}
-                        style={{
-                            background: `linear-gradient(to right, #BC1A33 ${percentage}%, #F4F4F5 ${percentage}%)`,
-                            backgroundClip: "text",
-                            WebkitBackgroundClip: "text",
-                            color: "transparent"
-                        }}
-                    >
-                        ❤︎
-                    </span>
-                );
-            })}
-        </div>
-    );
-}
-
-
-function Stars({ rating }: { rating: number }) {
-    return (
-        <div className="flex text-3xl">
-            {Array.from({ length: 5 }, (_, i) => {
-                const percentage = Math.max(
-                    0,
-                    Math.min(1, rating - i)
-                ) * 100;
-
-                return (
-                    <span
-                        key={i}
-                        style={{
-                            background: `linear-gradient(to right, #e8e06f ${percentage}%, #F4F4F5 ${percentage}%)`,
-                            backgroundClip: "text",
-                            WebkitBackgroundClip: "text",
-                            color: "transparent"
-                        }}
-                    >
-                        ★
-                    </span>
-                );
-            })}
-        </div>
-    );
 }
 
 
@@ -113,25 +60,37 @@ export default async function ClassDetail({ params }: { params: Promise<{ id: st
                     </div>
                 </div>
 
-                <div className="bg-white border rounded-xl border-gray-300 grid grid-cols-5 grid-rows-3 p-4 text-center shadow-sm border-[#8e1728]">
+                <div className="bg-white border rounded-xl border-gray-300 grid grid-cols-3 grid-rows-3 p-4 text-center shadow-sm border-[#8e1728] font-bold">
                     <div className="col-start-1 col-end-2 text-bold text-xl text-black">
                         成績評価の割合
                     </div>
                     <div className="row-start-2 col-start-1 col-end-6 bg-red border rounded-xl border-gray-300 grid grid-cols-10 p-4 mx-4">
                         
                     </div>
-                    <div className="text-gray-500 text-s row-start-3">対象:{course?.faculty}</div>
-                    <div className="text-gray-500 text-s row-start-3">学期</div>
-                    <div className="text-gray-500 text-s row-start-3">時限:{course?.day}曜{course?.period}限</div>
-                    <div className="text-gray-500 text-s row-start-3">単位</div>
-                    <div className="text-gray-500 text-s row-start-3">人数</div>
+                    <div className="text-gray-600 text-s row-start-3">対象:{course?.faculty}</div>
+                    <div className="text-gray-600 text-s row-start-3">学期:{course?.semester}</div>
+                    <div className="text-gray-600 text-s row-start-3">時限:{course?.day}曜{course?.period}限</div>
+                    <div className="text-gray-600 text-s row-start-4">単位:{course?.credits}単位</div>
+                    <div className="text-gray-600 text-s row-start-4">人数:{course?.studentcount}人</div>
+                    <div className="text-gray-600 text-s row-start-4">
+                        出欠:
+                        {course.attendance === 1
+                            ? "出欠あり"
+                            : course.attendance === 2
+                            ? "時々あり"
+                            : course.attendance === 3
+                                ? "出欠なし"
+                                : "未設定"}
+                        </div>
                 </div>
                 <div className="grid grid-cols-1 gap-3 shadow-sm hover:border-[#8e1728]">
+                    <ReviewButton courseTitle={course.name} />
                     <p className="text-lg font-bold text-zinc-900">レビュー・コメント（{course.reviews.length} 件）</p>
                     {course?.reviews.map((review) => (
                     <div key={review.id} className="bg-white border rounded-xl p-4">
+                        <ReportButton />
                         <span className="font-bold text-amber-500">
-                            {stars(review.easy)}{" "}
+                            <Stars rating={review.easy} />{" "}
                             <span className="ml-1 text-zinc-800">
                             {review.easy.toFixed(1)}
                             </span>
