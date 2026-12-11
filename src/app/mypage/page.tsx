@@ -1,5 +1,6 @@
 import Link from "next/link";
 import React from "react";
+import PopupButton from "@/components/PopupButton"
 import { averageEasy, courses, stars } from "@/data/dummy";
 
 
@@ -59,59 +60,79 @@ export default function Mypage() {
             : course?.reviews?.[representTextIndex]?.text;
             return (
               <li key={course.id}>
-                <Link
-                  href={`/class-detail/${course.id}`}
-                  className="block rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-[#8e1728] hover:shadow-md"
-                >
-                  {/* 授業名と先生の名前 */}
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="text-lg font-bold text-zinc-900">
-                      {course.name}{" "}
-                      <span className="ml-1 text-sm font-normal text-zinc-500">
-                        担当：{course.teacher}
+                <div className="relative block rounded-xl border border-zinc-200 bg-white shadow-sm transition hover:border-[#8e1728] hover:shadow-md">
+                  <Link 
+                  className ="block p-5 pb-15"
+                  href={`/class-detail/${course.id}`}>
+                    {/* 授業名と先生の名前 */}
+                    <div
+                      className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div className="text-lg font-bold text-zinc-900">
+                        {course.name}{" "}
+                        <span className="ml-1 text-sm font-normal text-zinc-500">
+                          担当：{course.teacher}
+                        </span>
+                      </div>
+                        <span className="pr-5 text-xs font-bold text-[#8e1728]">
+                          詳細を見る →
+                        </span>
+                    </div>
+
+                    {/* 星評価の表示 */}
+                    <div className="mt-2 flex items-center gap-3 text-sm">
+                      {course.reviews.length > 0 && (                    
+                      <span className="font-bold text-amber-500">
+                        {stars(avg)}{" "}
+                        <span className="ml-1 text-zinc-800">
+                          {avg.toFixed(1)}
+                        </span>
+                      </span>
+                      )}
+                    </div>
+
+                      {/* 最有力コメントの表示 */}
+                    <div>
+                      <span  className="ml-1 text-sm font-normal text-zinc-500">
+                        {displaytext}
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-[#8e1728]">
-                      詳細を見る →
-                    </span>
-                  </div>
-
-                  {/* 星評価の表示 */}
-                  <div className="mt-2 flex items-center gap-3 text-sm">
-                    {course.reviews.length > 0 && (                    
-                        <span className="font-bold text-amber-500">
-                          {stars(avg)}{" "}
-                          <span className="ml-1 text-zinc-800">
-                            {avg.toFixed(1)}
-                          </span>
-                        </span>
-                    )}
-                  </div>
-
-                    {/* 最有力コメントの表示 */}
-                  <div>
-                    <span  className="ml-1 text-sm font-normal text-zinc-500">
-
-                            {displaytext}
-
-                          </span>
-                  </div>
+                  </Link>
+                  <div className="absolute bottom-4 left-4">
 
                     {/* 編集と削除のボタン */}
-                  <div>
-                    <span className="text-sm font-bold text-zinc-900 bg-zinc-100 px-[5px] py-[2px] rounded ">
-                      編集 
-                    </span>
 
-                    <span className="text-sm font-bold  px-[5px] py-[2px] ">
-                    {     }
-                    </span>
+                    <PopupButton
+                    label = "編集"
+                    className1 = "text-sm font-bold text-zinc-900 bg-zinc-100 px-[5px] py-[2px] rounded"
+                    className2 = "absolute top-0 w-full text-lg text-black px-2 bg-zinc-100"
+                    className3 = "rounded-sm text-black text-lg bg-zinc-100 font-bold px-[6px] border border-gray-200 hover:border-black shadow-sm"
+                    title ="投稿の編集"
+                    >
+                      <div>
+                        <p>
+                          [編集]ボタンをクリックすると、この投稿のデータを編集することができます。
+                        </p>
+                      </div>
+                    </PopupButton>
 
-                    <span className="text-sm font-bold text-white bg-[#8e1728] px-[5px] py-[2px] rounded">
-                      削除
-                    </span>
+                    <PopupButton
+                    label = "削除"
+                    className1 = "text-sm font-bold text-white bg-[#8e1728] px-[5px] py-[2px] rounded"
+                    className2 = "absolute top-0 w-full text-lg text-white px-2 bg-[#8e1728]"
+                    className3 = "rounded-sm text-white text-lg bg-[#8e1728] font-bold px-[6px] border border-gray-200 hover:border-black shadow-sm"
+                    title ="投稿の削除"
+                    >
+                      <div>
+                        <p>
+                          [削除]ボタンをクリックすると、この投稿のデータは削除されます。
+                        </p>
+                        <p>
+                          一度削除すると元には戻せません。
+                        </p>
+                      </div>
+                    </PopupButton>
                   </div>
-                </Link>
+                </div>
               </li>
             );
           }
