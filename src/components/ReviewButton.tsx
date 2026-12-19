@@ -1,10 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { ReviewModal } from "@/components/ReviewModal";
+import { createReview } from "@/app/actions/review";
+import { type ReviewInput, ReviewModal } from "@/components/ReviewModal";
 
-export function ReviewButton({ courseTitle }: { courseTitle: string }) {
+export function ReviewButton({
+  courseId,
+  courseTitle,
+}: {
+  courseId: number;
+  courseTitle: string;
+}) {
   const [open, setOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (review: ReviewInput) => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await createReview(courseId, review);
+      setOpen(false);
+    } catch (error) {
+      console.error(error);
+      alert("レビューの投稿に失敗しました。もう一度お試しください。");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <>
@@ -19,7 +41,7 @@ export function ReviewButton({ courseTitle }: { courseTitle: string }) {
         <ReviewModal
           courseTitle={courseTitle}
           onClose={() => setOpen(false)}
-          onSubmit={() => setOpen(false)}
+          onSubmit={handleSubmit}
         />
       )}
     </>
