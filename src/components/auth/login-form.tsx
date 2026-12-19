@@ -35,7 +35,7 @@ export function LoginForm() {
 				パスワードをお忘れですか？
 			</Link>
 
-			<Button type="submit" className="w-full">
+			<Button type="submit" className="h-10 w-full">
 				ログインする
 			</Button>
 

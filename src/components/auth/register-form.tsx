@@ -42,7 +42,7 @@ export function RegisterForm() {
                 />
             </div>
 
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="h-10 w-full">
                 アカウントを新規作成
             </Button>
         </form>
