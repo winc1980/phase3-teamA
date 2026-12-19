@@ -9,6 +9,8 @@ import {
   averageInteresting,
   type Course,
 } from "@/data/dummy";
+import { Hearts } from "@/components/hearts";
+import { Stars } from "@/components/stars";
 
 export default function TopCourseExplorer({
   initialCourses,
@@ -89,70 +91,82 @@ export default function TopCourseExplorer({
             </div>
           ) : (
             <ul className="grid grid-cols-1 gap-3">
-              {filteredCourses.map((course) => {
-                const easyAvg = averageEasy(course);
-                const interestingAvg = averageInteresting(course);
-                const fullStars = Math.round(easyAvg);
-                const fullHearts = Math.round(interestingAvg);
+  {filteredCourses.map((course, index) => {
+    const easyAvg = averageEasy(course);
+    const interestingAvg = averageInteresting(course);
 
-                return (
-                  <li key={course.id}>
-                    <Link
-                      href={`/courses/${course.id}`}
-                      className="block rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-[#8e1728] hover:shadow-md"
-                    >
-                      <div className="text-base font-bold text-zinc-900 sm:text-lg">
-                        {course.name}{" "}
-                        <span className="text-xs font-normal text-zinc-600 sm:text-sm">
-                          [{course.faculty} / {course.day}曜{course.period}限 / 担当：{course.teacher}]
-                        </span>
-                      </div>
+    const courseTagsList = [
+      ["過去問あり", "出席ゆるい", "テスト重視"],
+      ["毎週課題あり", "実力がつく", "演習中心"],
+      ["期末試験難", "出席必須", "語学必修"],
+    ];
+    const tags = courseTagsList[index % courseTagsList.length];
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm">
-                        <span className="font-bold">
-                          <span className="text-amber-500">
-                            {"★".repeat(fullStars)}
-                          </span>
-                          <span className="text-zinc-300">
-                            {"★".repeat(5 - fullStars)}
-                          </span>{" "}
-                          <span className="ml-0.5 text-zinc-800">
-                            {easyAvg.toFixed(1)}
-                          </span>
-                        </span>
+    return (
+      <li key={course.id}>
+        <Link
+          href={`/class-detail/${course.id}`}
+          className="block rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-[#8e1728] hover:shadow-md"
+        >
+          <div className="text-base font-bold text-zinc-900 sm:text-lg">
+            {course.name}{" "}
+            <span className="text-xs font-normal text-zinc-600 sm:text-sm">
+              [{course.faculty} / {course.day}曜{course.period}限 / 担当：{course.teacher}]
+            </span>
+          </div>
 
-                        <span className="font-bold">
-                          <span className="text-rose-600">
-                            {"♥".repeat(fullHearts)}
-                          </span>
-                          <span className="text-zinc-300">
-                            {"♥".repeat(5 - fullHearts)}
-                          </span>{" "}
-                          <span className="ml-0.5 text-zinc-800">
-                            {interestingAvg.toFixed(1)}
-                          </span>
-                        </span>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm">
+            {course.reviews.length > 0 ? (
+              <>
+                <div className="flex items-center gap-1">
+                  <Stars rating={easyAvg} />
+                  <span className="font-bold text-zinc-800">
+                    {easyAvg.toFixed(1)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Hearts rating={interestingAvg} />
+                  <span className="font-bold text-zinc-800">
+                    {interestingAvg.toFixed(1)}
+                  </span>
+                </div>
+                <span className="text-xs text-zinc-500">
+                  （口コミ {course.reviews.length}件）
+                </span>
+              </>
+            ) : (
+              <span className="text-zinc-400">口コミなし</span>
+            )}
+          </div>
 
-                        <span className="text-xs text-zinc-500">
-                          （口コミ {course.reviews.length}件）
-                        </span>
-                      </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full border border-[#e6b8be] bg-[#fbeeef] px-2.5 py-0.5 text-xs font-bold text-[#8e1728]"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
 
-                      {course.reviews.length > 0 && (
-                        <div className="mt-2.5 flex items-end justify-between gap-3">
-                          <p className="line-clamp-2 text-xs leading-relaxed text-zinc-700 sm:text-sm">
-                            {course.reviews[0].text}
-                          </p>
-                          <span className="shrink-0 text-xs font-bold text-[#8e1728]">
-                            詳細を見る →
-                          </span>
-                        </div>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="mt-2.5 flex items-end justify-between gap-3">
+            {course.reviews.length > 0 ? (
+              <p className="line-clamp-2 text-xs leading-relaxed text-zinc-700 sm:text-sm">
+                {course.reviews[0].text}
+              </p>
+            ) : (
+              <span />
+            )}
+            <span className="shrink-0 text-xs font-bold text-[#8e1728]">
+              詳細を見る →
+            </span>
+          </div>
+        </Link>
+      </li>
+    );
+  })}
+</ul>
           )}
         </section>
       ) : (
