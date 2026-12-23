@@ -1,13 +1,16 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import RankingSection from "@/components/RankingSection";
 import { getDb } from "@/db";
 import { courses, reviews } from "@/db/schema";
 
-export default async function RankingsPage() {
+async function RankingsContent() {
   const db = getDb();
-  const dbCourses = await db.select().from(courses);
-  const dbReviews = await db.select().from(reviews);
+  const [dbCourses, dbReviews] = await Promise.all([
+    db.select().from(courses),
+    db.select().from(reviews),
+  ]);
 
   const allCourses = dbCourses.map((course) => ({
     ...course,
@@ -20,6 +23,10 @@ export default async function RankingsPage() {
       })),
   }));
 
+  return <RankingSection courses={allCourses} showMoreLink={false} />;
+}
+
+export default function RankingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -32,7 +39,16 @@ export default async function RankingsPage() {
         </Link>
       </div>
 
-      <RankingSection courses={allCourses} showMoreLink={false} />
+      <Suspense
+        fallback={
+          <div className="space-y-4">
+            <div className="h-14 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
+            <div className="h-96 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
+          </div>
+        }
+      >
+        <RankingsContent />
+      </Suspense>
     </div>
   );
 }
