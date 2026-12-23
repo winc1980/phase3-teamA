@@ -1,12 +1,22 @@
+import { GraduationCap } from "lucide-react";
 import type { Metadata } from "next";
+import { Noto_Sans_JP } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { auth } from "@/auth";
+import HeaderSearch from "@/components/HeaderSearch";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
+const notoSansJP = Noto_Sans_JP({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "早大単位ナビ（仮）",
+  title: "早大単位ナビ",
   description: "早稲田の授業の口コミ・評価サイト",
 };
 
@@ -16,125 +26,130 @@ async function HeaderAuthMenu() {
 
   if (user) {
     return (
-      <Link
-        href="/login"
-        title={user.name ?? user.email ?? "アカウント"}
-        className="ml-1 flex items-center"
-      >
-        {user.image ? (
-          <Image
-  src={user.image}
-  alt={user.name ?? "プロフィール写真"}
-  width={32}
-  height={32}
-  referrerPolicy="no-referrer"
-  className="h-8 w-8 rounded-full border-2 border-white object-cover shadow-sm"
-/>
-        ) : (
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-white text-xs font-bold text-[#8e1728] shadow-sm">
-            {(user.name ?? user.email ?? "W").slice(0, 1).toUpperCase()}
-          </div>
-        )}
-      </Link>
+      <div className="flex items-center gap-3">
+        <Link
+          href="/mypage"
+          className="rounded-full px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+        >
+          マイページ
+        </Link>
+        <Link
+          href="/login"
+          title={user.name ?? user.email ?? "アカウント"}
+          className="group relative flex items-center rounded-full ring-2 ring-transparent transition hover:ring-[#8e1728]/30"
+        >
+          {user.image ? (
+            <Image
+              src={user.image}
+              alt={user.name ?? "プロフィール写真"}
+              width={34}
+              height={34}
+              referrerPolicy="no-referrer"
+              className="h-8.5 w-8.5 rounded-full border border-zinc-200 object-cover"
+            />
+          ) : (
+            <div className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[#8e1728] text-xs font-bold text-white">
+              {(user.name ?? user.email ?? "W").slice(0, 1).toUpperCase()}
+            </div>
+          )}
+        </Link>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="flex items-center gap-2">
       <Link
         href="/login"
-        className="cursor-pointer rounded px-0.75 py-1.5 hover:bg-white/10"
+        className="rounded-full px-3.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
       >
-        <span className="cursor-pointer rounded bg-white px-3 py-1.5 text-[#8e1728] shadow-sm">
-          ログイン
-        </span>
+        ログイン
       </Link>
       <Link
         href="/register"
-        className="cursor-pointer rounded px-0.75 py-1.5 hover:bg-white/10"
+        className="rounded-full bg-[#8e1728] px-4 py-1.5 text-sm font-bold text-white shadow-xs transition-all hover:bg-[#731220] active:scale-[0.98]"
       >
-        <span className="cursor-pointer rounded bg-white px-3 py-1.5 text-[#8e1728] shadow-sm">
-          新規登録
-        </span>
+        新規登録
       </Link>
-    </>
+    </div>
   );
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ja" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-zinc-100 text-zinc-900">
-        {/* ヘッダーをえんじ色(#8e1728)に変更 */}
-        <header className="bg-[#8e1728] text-white shadow-sm">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 gap-4">
+    <html lang="ja" className={`${notoSansJP.className} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900 selection:bg-[#8e1728]/15 selection:text-[#8e1728]">
+        <header className="sticky top-0 z-40 border-t-[3px] border-t-[#8e1728] border-b border-b-zinc-200/80 bg-white/85 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
             <Link
               href="/"
-              className="font-bold text-lg tracking-wide whitespace-nowrap"
+              className="group flex items-center gap-2.5 whitespace-nowrap"
             >
-              ◆ 早大単位ナビ
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#8e1728] text-white shadow-xs transition-transform group-hover:scale-105">
+                <GraduationCap className="h-4.5 w-4.5" />
+              </span>
+              <div className="flex flex-col leading-none">
+                <span className="text-base font-bold tracking-tight text-zinc-900">
+                  早大単位ナビ
+                </span>
+                <span className="mt-0.5 hidden text-[10px] font-medium tracking-wider text-zinc-400 sm:block">
+                  WASEDA COURSE REVIEW
+                </span>
+              </div>
             </Link>
 
-            {/* ヘッダー内の検索バーを追加 */}
-            <div className="hidden sm:block flex-1 max-w-xs">
-              <input
-                type="text"
-                placeholder="🔍 授業名・教員名で検索"
-                className="w-full rounded bg-white px-3 py-1 text-xs text-zinc-800 placeholder-zinc-400 focus:outline-none"
-              />
-            </div>
+            <HeaderSearch />
 
-            {/* ヘッダーの右にあるログインボタンなどを追加 */}
-            <div className="flex items-center gap-1 text-xs font-bold">
-              <Link
-                href="/mypage"
-                className="cursor-pointer rounded px-0.75 py-1.5 hover:bg-white/10"
+            <div className="flex items-center">
+              <Suspense
+                fallback={
+                  <div className="h-8.5 w-24 animate-pulse rounded-full bg-zinc-200/70" />
+                }
               >
-                <span className="cursor-pointer rounded bg-white px-3 py-1.5 text-[#8e1728] shadow-sm">
-                  マイページ
-                </span>
-              </Link>
-
-              <Suspense fallback={<div className="h-8 w-8" />}>
                 <HeaderAuthMenu />
               </Suspense>
             </div>
           </div>
         </header>
 
-        {/* メイン画面（ここに page.tsx の中身が入る） */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
           {children}
         </main>
 
-        {/* フッターを追加 */}
-        <footer className="bg-zinc-800 text-zinc-400 py-6">
-          <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 sm:flex-row">
-            <p className="text-xs">
-              &copy; 2026 早大単位ナビ All rights reserved.
-            </p>
-            <div className="flex gap-4 text-xs">
+        <footer className="mt-auto border-t border-zinc-200/80 bg-white">
+          <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
+            <div className="flex flex-col items-center gap-1 sm:items-start">
+              <span className="text-sm font-bold tracking-tight text-zinc-900">
+                早大単位ナビ
+              </span>
+              <p className="text-xs text-zinc-400">
+                &copy; 2026 早大単位ナビ All rights reserved.
+              </p>
+            </div>
+            <nav className="flex flex-wrap justify-center gap-6 text-xs font-medium text-zinc-500">
               <Link
                 href="/terms"
-                className="hover:text-white transition-colors"
+                className="transition-colors hover:text-[#8e1728]"
               >
                 利用規約
               </Link>
               <Link
                 href="/privacy"
-                className="hover:text-white transition-colors"
+                className="transition-colors hover:text-[#8e1728]"
               >
                 プライバシーポリシー
               </Link>
               <Link
                 href="/contact"
-                className="hover:text-white transition-colors"
+                className="transition-colors hover:text-[#8e1728]"
               >
                 お問い合わせ
               </Link>
-            </div>
+            </nav>
           </div>
         </footer>
+
+        <Toaster richColors position="bottom-right" />
       </body>
     </html>
   );

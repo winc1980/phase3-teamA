@@ -1,6 +1,25 @@
 "use client";
 
+import {
+  ChevronDown,
+  FileCheck2,
+  Flame,
+  Heart,
+  Laptop,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  Tag,
+  Ticket,
+  X,
+} from "lucide-react";
 import { useState } from "react";
+import CourseRequestModal from "@/components/CourseRequestModal";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TAG_CATEGORIES } from "@/data/course-tags";
 
 const DAYS = ["月", "火", "水", "木", "金"];
 const PERIODS = [1, 2, 3, 4, 5];
@@ -12,30 +31,76 @@ export type SearchFilters = {
   minHeart3: boolean;
   rakutan: boolean;
   interesting: boolean;
-  selectedSlots: string[]; // 例: ["月-2", "水-3"]
+  onDemand: boolean;
+  noExam: boolean;
+  lottery: boolean;
+  selectedTags: string[];
+  selectedSlots: string[];
 };
 
 type SearchSectionProps = {
+  initialKeyword?: string;
   onSearch: (filters: SearchFilters) => void;
 };
 
-export default function SearchSection({ onSearch }: SearchSectionProps) {
-  const [keyword, setKeyword] = useState("");
+export default function SearchSection({
+  initialKeyword = "",
+  onSearch,
+}: SearchSectionProps) {
+  const [keyword, setKeyword] = useState(initialKeyword);
   const [faculty, setFaculty] = useState("すべて");
   const [minStar3, setMinStar3] = useState(false);
   const [minHeart3, setMinHeart3] = useState(false);
   const [rakutan, setRakutan] = useState(false);
   const [interesting, setInteresting] = useState(false);
+  const [onDemand, setOnDemand] = useState(false);
+  const [noExam, setNoExam] = useState(false);
+  const [lottery, setLottery] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedSlots, setSelectedSlots] = useState<string[]>([]);
 
-  // 曜日・時限のチェック切り替え
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+  };
+
   const toggleSlot = (slot: string) => {
     setSelectedSlots((prev) =>
       prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot],
     );
   };
 
-  // 検索実行
+  const handleReset = () => {
+    setKeyword("");
+    setFaculty("すべて");
+    setMinStar3(false);
+    setMinHeart3(false);
+    setRakutan(false);
+    setInteresting(false);
+    setOnDemand(false);
+    setNoExam(false);
+    setLottery(false);
+    setSelectedTags([]);
+    setSelectedSlots([]);
+  };
+
+  const detailActiveCount =
+    selectedTags.length +
+    selectedSlots.length +
+    Number(lottery) +
+    Number(minStar3) +
+    Number(minHeart3);
+
+  const hasAnyFilter =
+    keyword.trim() !== "" ||
+    faculty !== "すべて" ||
+    rakutan ||
+    interesting ||
+    onDemand ||
+    noExam ||
+    detailActiveCount > 0;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSearch({
@@ -45,29 +110,111 @@ export default function SearchSection({ onSearch }: SearchSectionProps) {
       minHeart3,
       rakutan,
       interesting,
+      onDemand,
+      noExam,
+      lottery,
+      selectedTags,
       selectedSlots,
     });
   };
 
+  // 前面に表示するよく使う4項目だけ
+  const primaryFilters = [
+    {
+      label: "楽単（☆4+）",
+      active: rakutan,
+      toggle: () => setRakutan((prev) => !prev),
+      icon: Sparkles,
+    },
+    {
+      label: "面白い（♡4+）",
+      active: interesting,
+      toggle: () => setInteresting((prev) => !prev),
+      icon: Flame,
+    },
+    {
+      label: "フルオンデマンド",
+      active: onDemand,
+      toggle: () => setOnDemand((prev) => !prev),
+      icon: Laptop,
+    },
+    {
+      label: "テストなし",
+      active: noExam,
+      toggle: () => setNoExam((prev) => !prev),
+      icon: FileCheck2,
+    },
+  ];
+
+  // 細かな評価・抽選条件は詳細検索内へ収納
+  const extraFilters = [
+    {
+      label: "抽選あり",
+      active: lottery,
+      toggle: () => setLottery((prev) => !prev),
+      icon: Ticket,
+    },
+    {
+      label: "☆3以上",
+      active: minStar3,
+      toggle: () => setMinStar3((prev) => !prev),
+      icon: Star,
+    },
+    {
+      label: "♡3以上",
+      active: minHeart3,
+      toggle: () => setMinHeart3((prev) => !prev),
+      icon: Heart,
+    },
+  ];
+
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* キーワード検索 */}
-        <div>
-          <label
-            htmlFor="keyword-search"
-            className="mb-1.5 block text-sm font-bold text-zinc-800"
+    <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
+      <div className="border-b border-zinc-100 bg-gradient-to-r from-[#8e1728]/[0.05] via-white to-white px-5 py-5 sm:px-7">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold tracking-wider text-[#8e1728]">
+              COURSE SEARCH
+            </p>
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl">
+              早稲田の授業を、リアルな口コミから探す
+            </h1>
+          </div>
+          {hasAnyFilter && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              条件をリセット
+            </button>
+          )}
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-7">
+        {/* キーワード入力＋検索ボタン */}
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-4 h-4.5 w-4.5 -translate-y-1/2 text-zinc-400" />
+            <input
+              id="keyword-search"
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="授業名・先生の名前・タグで検索（例：線形代数、過去問あり...）"
+              aria-label="キーワード検索"
+              className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/70 pr-4 pl-11 text-sm text-zinc-900 placeholder-zinc-400 transition-all focus:border-[#8e1728]/50 focus:bg-white focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+            />
+          </div>
+          <Button
+            type="submit"
+            className="h-11 shrink-0 rounded-xl px-6 text-sm font-bold shadow-xs"
           >
-            キーワード検索
-          </label>
-          <input
-            id="keyword-search"
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="授業名・先生の名前で検索..."
-            className="w-full rounded-lg border border-zinc-300 px-3.5 py-2 text-sm focus:border-[#8e1728] focus:outline-none"
-          />
+            <Search className="mr-1.5 h-4 w-4" />
+            検索する
+          </Button>
         </div>
 
         {/* 学部・科目群 */}
@@ -75,7 +222,7 @@ export default function SearchSection({ onSearch }: SearchSectionProps) {
           <div>
             <label
               htmlFor="department-select"
-              className="mb-1 block text-xs font-bold text-zinc-700"
+              className="mb-1.5 block text-xs font-semibold text-zinc-500"
             >
               学部
             </label>
@@ -83,9 +230,9 @@ export default function SearchSection({ onSearch }: SearchSectionProps) {
               id="department-select"
               value={faculty}
               onChange={(e) => setFaculty(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#8e1728] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
             >
-              <option value="すべて">すべて</option>
+              <option value="すべて">すべての学部</option>
               <option value="政治経済学部">政治経済学部</option>
               <option value="法学部">法学部</option>
               <option value="商学部">商学部</option>
@@ -98,15 +245,15 @@ export default function SearchSection({ onSearch }: SearchSectionProps) {
           <div>
             <label
               htmlFor="category-select"
-              className="mb-1 block text-xs font-bold text-zinc-700"
+              className="mb-1.5 block text-xs font-semibold text-zinc-500"
             >
               科目群
             </label>
             <select
               id="category-select"
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#8e1728] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
             >
-              <option>すべて</option>
+              <option>すべての科目群</option>
               <option>基礎科目</option>
               <option>専門必修科目</option>
               <option>専門選択科目</option>
@@ -115,167 +262,236 @@ export default function SearchSection({ onSearch }: SearchSectionProps) {
           </div>
         </div>
 
-        {/* チェックボックス絞り込み */}
-        <div className="flex flex-wrap items-center gap-5 pt-1 text-sm font-medium text-zinc-700">
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={minStar3}
-              onChange={(e) => setMinStar3(e.target.checked)}
-              className="h-4 w-4 accent-[#8e1728]"
-            />
-            <span>☆3以上</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={minHeart3}
-              onChange={(e) => setMinHeart3(e.target.checked)}
-              className="h-4 w-4 accent-[#8e1728]"
-            />
-            <span>♡3以上</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={rakutan}
-              onChange={(e) => setRakutan(e.target.checked)}
-              className="h-4 w-4 accent-[#8e1728]"
-            />
-            <span>楽単（☆4以上）</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={interesting}
-              onChange={(e) => setInteresting(e.target.checked)}
-              className="h-4 w-4 accent-[#8e1728]"
-            />
-            <span>面白い（♡4以上）</span>
-          </label>
+        {/* 前面クイックフィルター（4つに厳選して見やすく） */}
+        <div className="flex flex-wrap items-center gap-2">
+          {primaryFilters.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.toggle}
+                aria-pressed={item.active}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                  item.active
+                    ? "border-[#8e1728] bg-[#8e1728] text-white shadow-xs"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {item.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* 詳細検索 */}
-        <details className="group border-t border-zinc-200 pt-3">
-          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-2 py-1.5 text-sm font-bold text-zinc-700 transition hover:bg-zinc-50 [&::-webkit-details-marker]:hidden">
-            <span>詳細検索（授業コード・年度・曜日時限など）</span>
-            <svg
-              aria-hidden="true"
-              className="h-5 w-5 text-zinc-500 transition-transform duration-200 group-open:rotate-180"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
+        {/* 詳細検索で選んだタグがあれば選択中チップだけ表示 */}
+        {selectedTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[#fdf2f4]/70 px-3 py-2">
+            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#8e1728]">
+              <Tag className="h-3 w-3" />
+              選択中タグ:
+            </span>
+            {selectedTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => toggleTag(tag)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#8e1728] px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:bg-[#731220]"
+              >
+                #{tag}
+                <X className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* 詳細検索（タグ・追加条件・曜日時限・キャンパス） */}
+        <details className="group rounded-xl border border-zinc-200/80 bg-zinc-50/50">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-bold text-zinc-700 transition-colors hover:text-zinc-900 [&::-webkit-details-marker]:hidden">
+            <span className="flex flex-wrap items-center gap-2">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-500" />
+              <span>詳細検索（特徴タグ・曜日・時限・キャンパス）</span>
+              {detailActiveCount > 0 && (
+                <Badge className="h-5 rounded-full bg-[#8e1728] px-2 text-[11px] font-bold text-white">
+                  {detailActiveCount}件設定中
+                </Badge>
+              )}
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 group-open:rotate-180" />
           </summary>
 
-          <div className="mt-4 space-y-5 px-1">
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* 曜日・時限 */}
-              <div className="max-w-md rounded-lg border border-zinc-200 bg-white">
-                <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3 text-sm font-bold text-zinc-800">
-                  <span>曜日・時限</span>
+          <div className="space-y-6 border-t border-zinc-200/70 bg-white p-4 sm:p-5">
+            {/* カテゴリ別タグ絞り込み */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800">
+                  <Tag className="h-3.5 w-3.5 text-[#8e1728]" />
+                  特徴タグで絞り込む（複数選択可）
+                </span>
+                {selectedTags.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setSelectedSlots([])}
-                    className="text-xs font-bold text-amber-700 hover:underline"
+                    onClick={() => setSelectedTags([])}
+                    className="cursor-pointer text-xs font-medium text-[#8e1728] hover:underline"
                   >
-                    × 選択をリセット
+                    タグをクリア
                   </button>
+                )}
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-3.5">
+                {TAG_CATEGORIES.map((category) => (
+                  <div key={category.label} className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-zinc-400">
+                      {category.label}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {category.tags.map((tag) => {
+                        const active = selectedTags.includes(tag);
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleTag(tag)}
+                            aria-pressed={active}
+                            className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95 ${
+                              active
+                                ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
+                                : "border-zinc-200 bg-white text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+                            }`}
+                          >
+                            #{tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 追加条件 */}
+            <div>
+              <p className="mb-2 text-xs font-bold text-zinc-800">
+                評価・抽選条件
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {extraFilters.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={item.toggle}
+                      aria-pressed={item.active}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                        item.active
+                          ? "border-[#8e1728] bg-[#8e1728] text-white shadow-xs"
+                          : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 曜日時限・キャンパス */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-bold text-zinc-800">
+                    曜日・時限
+                  </span>
+                  {selectedSlots.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSlots([])}
+                      className="cursor-pointer text-xs font-medium text-[#8e1728] hover:underline"
+                    >
+                      選択をクリア
+                    </button>
+                  )}
                 </div>
 
-                <div className="flex justify-center p-4">
-                  <table className="border-collapse text-center text-xs text-zinc-700">
-                    <thead>
-                      <tr>
-                        <th className="p-1.5 font-normal" />
-                        {DAYS.map((day) => (
-                          <th
-                            key={day}
-                            className="px-2.5 py-1.5 font-medium text-zinc-700"
-                          >
-                            {day}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {PERIODS.map((period) => (
-                        <tr key={period}>
-                          <td className="py-1.5 pr-3 text-right font-medium text-zinc-700">
-                            {period}限
-                          </td>
-                          {DAYS.map((day) => {
-                            const slotKey = `${day}-${period}`;
-                            return (
-                              <td key={slotKey} className="p-1.5">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedSlots.includes(slotKey)}
-                                  onChange={() => toggleSlot(slotKey)}
-                                  aria-label={`${day}曜${period}限`}
-                                  className="h-4 w-4 cursor-pointer rounded border-zinc-300 accent-[#8e1728]"
-                                />
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-3">
+                  <div className="grid grid-cols-6 gap-1.5 text-center text-xs">
+                    <div />
+                    {DAYS.map((day) => (
+                      <div
+                        key={day}
+                        className="py-1 font-semibold text-zinc-500"
+                      >
+                        {day}
+                      </div>
+                    ))}
+
+                    {PERIODS.map((period) => (
+                      <div key={period} className="contents">
+                        <div className="flex items-center justify-end pr-2 font-medium text-zinc-400">
+                          {period}限
+                        </div>
+                        {DAYS.map((day) => {
+                          const slotKey = `${day}-${period}`;
+                          const isSelected = selectedSlots.includes(slotKey);
+                          return (
+                            <button
+                              key={slotKey}
+                              type="button"
+                              onClick={() => toggleSlot(slotKey)}
+                              aria-label={`${day}曜${period}限`}
+                              aria-pressed={isSelected}
+                              className={`h-8 cursor-pointer rounded-lg text-xs font-bold transition-all active:scale-95 ${
+                                isSelected
+                                  ? "bg-[#8e1728] text-white shadow-xs"
+                                  : "border border-zinc-200/80 bg-white text-zinc-400 hover:border-[#8e1728]/40 hover:text-zinc-700"
+                              }`}
+                            >
+                              {isSelected ? "✓" : `${day}${period}`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* キャンパス */}
               <div>
                 <label
                   htmlFor="campus-select"
-                  className="mb-1.5 block text-xs font-bold text-zinc-700"
+                  className="mb-3 block text-xs font-bold text-zinc-800"
                 >
                   キャンパス
                 </label>
                 <select
                   id="campus-select"
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#8e1728] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
                 >
-                  <option>すべて</option>
+                  <option>すべてのキャンパス</option>
                   <option>早稲田キャンパス</option>
                   <option>戸山キャンパス</option>
                   <option>西早稲田キャンパス</option>
                   <option>所沢キャンパス</option>
                 </select>
+                <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
+                  空いているコマを複数選択すると、その時間帯に開講されている授業だけを絞り込めます。
+                </p>
               </div>
             </div>
           </div>
         </details>
 
-        {/* 検索ボタン */}
-        <button
-          type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#8e1728] py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#721220]"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"
-            />
-          </svg>
-          <span>この条件で検索</span>
-        </button>
+        {/* 未登録授業リクエスト導線 */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-4">
+          <span className="text-xs text-zinc-400">
+            探している新設科目や専門科目が見つからない場合
+          </span>
+          <CourseRequestModal />
+        </div>
       </form>
     </section>
   );

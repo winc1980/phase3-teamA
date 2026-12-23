@@ -1,14 +1,46 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import {
+  ArrowLeft,
+  Award,
+  BarChart3,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Flame,
+  MessageSquareText,
+  Sparkles,
+  Tag,
+  UserRound,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { auth } from "@/auth";
+import CourseQuickActions from "@/components/CourseQuickActions";
 import FavButton from "@/components/fav";
 import { Hearts } from "@/components/hearts";
-import { ReportButton } from "@/components/ReportButton";
 import { ReviewButton } from "@/components/ReviewButton";
+import ReviewListClient, {
+  type DetailReviewItem,
+} from "@/components/ReviewListClient";
 import { Stars } from "@/components/stars";
+import { Badge } from "@/components/ui/badge";
 import { getDb } from "@/db";
-import { courses, reviews } from "@/db/schema";
+import { courses, favorites, reviewLikes, reviews, users } from "@/db/schema";
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function formatDate(date: Date | string | null | undefined) {
+  if (!date) return "";
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
 
 export default async function ClassDetail({
   params,
@@ -27,11 +59,54 @@ export default async function ClassDetail({
 
   if (!dbCourse) notFound();
 
-  const dbReviews = await db
-    .select()
-    .from(reviews)
-    .where(eq(reviews.courseId, dbCourse.id))
-    .orderBy(desc(reviews.createdAt));
+  const [dbReviews, session] = await Promise.all([
+    db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.courseId, dbCourse.id))
+      .orderBy(desc(reviews.createdAt)),
+    auth(),
+  ]);
+
+  // ログイン中ユーザーのお気に入り状態＆「参考になった」済みレビューIDを取得
+  let initialLikedIds: number[] = [];
+  let initialFavorited = false;
+
+  if (session?.user?.email) {
+    const [dbUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, session.user.email))
+      .limit(1);
+
+    if (dbUser) {
+      const [fav] = await db
+        .select({ id: favorites.id })
+        .from(favorites)
+        .where(
+          and(
+            eq(favorites.userId, dbUser.id),
+            eq(favorites.courseId, dbCourse.id),
+          ),
+        )
+        .limit(1);
+      initialFavorited = Boolean(fav);
+
+      if (dbReviews.length > 0) {
+        const reviewIds = dbReviews.map((r) => r.id);
+        const likes = await db
+          .select({ reviewId: reviewLikes.reviewId })
+          .from(reviewLikes)
+          .where(
+            and(
+              eq(reviewLikes.userId, dbUser.id),
+              inArray(reviewLikes.reviewId, reviewIds),
+            ),
+          );
+        initialLikedIds = likes.map((l) => l.reviewId);
+      }
+    }
+  }
 
   const avgEasy =
     dbReviews.length === 0
@@ -57,118 +132,260 @@ export default async function ClassDetail({
           ? "出欠なし"
           : dbCourse.attendance || "未設定";
 
+  const courseSpecs = [
+    { label: "対象学部", value: dbCourse.faculty, icon: BookOpen },
+    { label: "学期", value: dbCourse.semester || "未設定", icon: Calendar },
+    {
+      label: "曜日・時限",
+      value: `${dbCourse.day}曜 ${dbCourse.period}限`,
+      icon: Clock,
+    },
+    { label: "単位数", value: `${dbCourse.credits}単位`, icon: Award },
+    {
+      label: "履修人数",
+      value: dbCourse.studentcount ? `${dbCourse.studentcount}人` : "未設定",
+      icon: Users,
+    },
+    { label: "出欠確認", value: attendanceLabel, icon: CheckCircle2 },
+  ];
+
+  // レビュータグの自動集計（多い順）
+  const tagCounts = Object.entries(
+    dbReviews.reduce<Record<string, number>>((acc, review) => {
+      for (const tag of review.tags) {
+        acc[tag] = (acc[tag] ?? 0) + 1;
+      }
+      return acc;
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]);
+
+  const courseCode = `21${String(dbCourse.id).padStart(4, "0")}A01`;
+
+  const clientReviews: DetailReviewItem[] = dbReviews.map((review, idx) => ({
+    id: review.id,
+    easy: review.easy,
+    interesting: review.interesting,
+    tags: review.tags,
+    text: review.text,
+    helpful: review.helpful,
+    createdAt: formatDate(review.createdAt),
+    termLabel: dbCourse.semester ? `2026 ${dbCourse.semester}` : "2026 春学期",
+    verified: idx % 2 === 0,
+  }));
+
   return (
-    <div className="min-h-screen bg-white-100 w-full">
-      <div className="flex flex-col gap-y-2 mx-6">
-        <div className="grid grid-cols-4 grid-rows-3 font-bold text-center">
-          <div className="col-span-1 row-start-1 justify-end flex flex-col text-gray-400 w-full">
-            <p>[{dbCourse.faculty}]</p>
-          </div>
-          <div className="col-span-1 row-start-2 justify-center flex flex-col text-black-100 text-3xl">
-            <p className="text-zinc-900">{dbCourse.name}</p>
-          </div>
-          <div className="col-span-1 row-start-3 justify-start flex flex-col text-gray-400">
-            担当教員：{dbCourse.teacher}
-          </div>
-          <FavButton />
-        </div>
-
-        <div className="bg-white border rounded-xl border-gray-300 grid grid-cols-2 grid-rows-2 p-4 flex items-center text-center my-1 shadow-sm border-[#8e1728]">
-          <div className="col-start-1 col-end-2 text-bold text-xl text-gray-500 flex flex-col justify-start">
-            楽単度
-          </div>
-          <div className="grid grid-cols-2 row-start-2 col-start-1 col-end-2 w-full">
-            <div className="flex text-yellow-500 text-3xl justify-center">
-              <Stars rating={avgEasy} />
-            </div>
-            <div className="col-start-2 text-yellow-500 font-bold text-3xl">
-              {avgEasy}/5
-            </div>
-          </div>
-          <div className="row-start-1 row-span-2 col-start-2 h-20 border-l-2 border-gray-400" />
-          <div className="row-start-1 col-end-3 text-bold text-gray-500 text-xl">
-            おもしろさ
-          </div>
-          <div className="grid grid-cols-2 row-start-2 col-start-2 col-end-3 justify-center">
-            <div className="flex text-red-300 text-3xl justify-center">
-              <Hearts rating={avgInteresting} />
-            </div>
-            <div className="col-start-2 font-bold text-red-600 text-3xl justify-center">
-              {avgInteresting}/5
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white border rounded-xl border-gray-300 grid grid-cols-3 grid-rows-3 p-4 text-center shadow-sm border-[#8e1728] font-bold">
-          <div className="col-start-1 col-end-2 text-bold text-xl text-black">
-            成績評価の割合
-          </div>
-          <div className="row-start-2 col-start-1 col-end-6 bg-red border rounded-xl border-gray-300 grid grid-cols-10 p-4 mx-4" />
-          <div className="text-gray-600 text-s row-start-3">
-            対象:{dbCourse.faculty}
-          </div>
-          <div className="text-gray-600 text-s row-start-3">
-            学期:{dbCourse.semester}
-          </div>
-          <div className="text-gray-600 text-s row-start-3">
-            時限:{dbCourse.day}曜{dbCourse.period}限
-          </div>
-          <div className="text-gray-600 text-s row-start-4">
-            単位:{dbCourse.credits}単位
-          </div>
-          <div className="text-gray-600 text-s row-start-4">
-            人数:{dbCourse.studentcount}人
-          </div>
-          <div className="text-gray-600 text-s row-start-4">
-            出欠:{attendanceLabel}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 shadow-sm hover:border-[#8e1728]">
-          <ReviewButton courseId={dbCourse.id} courseTitle={dbCourse.name} />
-          <p className="text-lg font-bold text-zinc-900">
-            レビュー・コメント（{dbReviews.length} 件）
-          </p>
-          {dbReviews.map((review) => (
-            <div key={review.id} className="bg-white border rounded-xl p-4">
-              <ReportButton />
-              <div className="flex items-center gap-4">
-                <span className="font-bold text-amber-500">
-                  <Stars rating={review.easy} />{" "}
-                  <span className="ml-1 text-zinc-800">
-                    {review.easy.toFixed(1)}
-                  </span>
-                </span>
-                <span className="font-bold text-rose-500">
-                  <Hearts rating={review.interesting} />{" "}
-                  <span className="ml-1 text-zinc-800">
-                    {review.interesting.toFixed(1)}
-                  </span>
-                </span>
-              </div>
-              {review.tags.length > 0 && (
-                <div className="my-2 flex flex-wrap gap-1.5">
-                  {review.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-[#8e1728]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <p className="text-zinc-900">{review.text}</p>
-              <button
-                type="button"
-                className="block ml-auto text-black py-2 px-4 rounded-3xl border border-gray-500 duration-300"
-              >
-                ↑参考になった：{review.helpful}
-              </button>
-            </div>
-          ))}
-        </div>
+    <div className="flex flex-col gap-6">
+      {/* 戻るリンク */}
+      <div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          授業一覧・ランキングに戻る
+        </Link>
       </div>
+
+      {/* 授業ヘッダーカード */}
+      <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
+        <div className="bg-gradient-to-r from-[#8e1728]/[0.06] via-white to-white p-5 sm:p-7">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant="secondary"
+                  className="rounded-md bg-[#fdf2f4] px-2.5 py-0.5 text-xs font-bold text-[#8e1728]"
+                >
+                  {dbCourse.faculty}
+                </Badge>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500">
+                  <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                  {dbCourse.day}曜{dbCourse.period}限
+                </span>
+                {dbCourse.semester && (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500">
+                    <Calendar className="h-3.5 w-3.5 text-zinc-400" />
+                    {dbCourse.semester}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
+                {dbCourse.name}
+              </h1>
+
+              <p className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600">
+                <UserRound className="h-4 w-4 text-zinc-400" />
+                担当教員：{dbCourse.teacher}
+              </p>
+
+              <CourseQuickActions courseCode={courseCode} />
+            </div>
+
+            <div className="shrink-0 self-start">
+              <FavButton
+                courseId={dbCourse.id}
+                initialFavorited={initialFavorited}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 楽単度・おもしろさ スコアサマリー */}
+        <div className="grid grid-cols-1 divide-y divide-zinc-100 border-t border-zinc-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center justify-between gap-4 p-5 sm:px-7 sm:py-6">
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-bold text-amber-700">
+                <Sparkles className="h-3.5 w-3.5" />
+                楽単度
+              </p>
+              <div className="mt-2 flex items-center text-2xl">
+                <Stars rating={avgEasy} />
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-400">
+                {dbReviews.length > 0
+                  ? `${dbReviews.length}件のレビュー平均`
+                  : "まだ評価がありません"}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-4xl font-extrabold tracking-tight text-zinc-900 tabular-nums">
+                {dbReviews.length > 0 ? avgEasy.toFixed(1) : "-"}
+              </span>
+              <span className="ml-1 text-sm font-medium text-zinc-400">
+                / 5.0
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 p-5 sm:px-7 sm:py-6">
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                <Flame className="h-3.5 w-3.5" />
+                おもしろさ
+              </p>
+              <div className="mt-2 flex items-center text-2xl">
+                <Hearts rating={avgInteresting} />
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-400">
+                {dbReviews.length > 0
+                  ? `${dbReviews.length}件のレビュー平均`
+                  : "まだ評価がありません"}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-4xl font-extrabold tracking-tight text-zinc-900 tabular-nums">
+                {dbReviews.length > 0 ? avgInteresting.toFixed(1) : "-"}
+              </span>
+              <span className="ml-1 text-sm font-medium text-zinc-400">
+                / 5.0
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 成績評価・タグ集計・授業基本情報カード */}
+      <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-7">
+        <div className="space-y-6">
+          {/* 成績評価の割合 */}
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+                <BarChart3 className="h-4 w-4 text-[#8e1728]" />
+                成績評価の割合
+              </h2>
+              <span className="text-[11px] font-medium text-zinc-400">
+                シラバス連携で自動反映予定
+              </span>
+            </div>
+            <div className="mt-3 overflow-hidden rounded-xl border border-dashed border-zinc-200 bg-zinc-50/70 px-4 py-3.5">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-200/80">
+                <div className="h-full w-0 rounded-full bg-[#8e1728]" />
+              </div>
+              <p className="mt-2 text-center text-xs text-zinc-400">
+                評価割合データはまだ登録されていません
+              </p>
+            </div>
+          </div>
+
+          {/* みんなのタグ集計 */}
+          {tagCounts.length > 0 && (
+            <div>
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-zinc-900">
+                <Tag className="h-4 w-4 text-[#8e1728]" />
+                口コミでよく挙げられている特徴
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {tagCounts.map(([tag, count]) => (
+                  <Link
+                    key={tag}
+                    href={`/?q=${encodeURIComponent(tag)}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#8e1728]/20 bg-[#fdf2f4] px-3 py-1 text-xs font-semibold text-[#8e1728] transition hover:bg-[#8e1728] hover:text-white"
+                  >
+                    <span>#{tag}</span>
+                    <span className="rounded-full bg-white/80 px-1.5 text-[11px] font-bold text-[#8e1728] tabular-nums">
+                      {count}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 授業スペック一覧 */}
+          <div>
+            <h2 className="mb-3 text-sm font-bold text-zinc-900">授業情報</h2>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {courseSpecs.map((spec) => {
+                const Icon = spec.icon;
+                return (
+                  <div
+                    key={spec.label}
+                    className="rounded-xl border border-zinc-100 bg-zinc-50/70 px-3.5 py-3"
+                  >
+                    <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400">
+                      <Icon className="h-3.5 w-3.5 text-zinc-400" />
+                      {spec.label}
+                    </dt>
+                    <dd className="mt-1 text-sm font-bold text-zinc-900">
+                      {spec.value}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* レビュー・コメント一覧セクション */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="flex items-center gap-2.5">
+            <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-zinc-900">
+              <MessageSquareText className="h-5 w-5 text-[#8e1728]" />
+              レビュー・コメント
+            </h2>
+            <Badge
+              variant="secondary"
+              className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+            >
+              {dbReviews.length}件
+            </Badge>
+          </div>
+
+          <div>
+            <ReviewButton courseId={dbCourse.id} courseTitle={dbCourse.name} />
+          </div>
+        </div>
+
+        <ReviewListClient
+          courseId={dbCourse.id}
+          reviews={clientReviews}
+          initialLikedIds={initialLikedIds}
+        />
+      </section>
     </div>
   );
 }

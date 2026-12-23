@@ -18,7 +18,7 @@ export type Course = {
   semester: string;
   credits:number;
   studentcount:number;
-  attendance:number;//出欠の有無は1、2、３の順で有り、時々あり、なし
+  attendance: number | string;//出欠の有無は1、2、３の順で有り、時々あり、なし
 };
 
 export const courses: Course[] = [
