@@ -11,7 +11,11 @@ import MypageTabs, {
 import { getDb } from "@/db";
 import { courses, favorites, reviews, users } from "@/db/schema";
 
-let myReviews: MyReviewItem[] = [];
+async function MypageContent() {
+  const session = await auth();
+  const user = session?.user;
+
+  let myReviews: MyReviewItem[] = [];
   let favoriteCourses: FavoriteCourseItem[] = [];
 
   if (user?.email) {
@@ -69,53 +73,6 @@ let myReviews: MyReviewItem[] = [];
       }));
 
       favoriteCourses = favRows;
-    }
-  }
-
-async function MypageContent() {
-  const session = await auth();
-  const user = session?.user;
-
-  let myReviews: MyReviewItem[] = [];
-
-  if (user?.email) {
-    const db = getDb();
-    const [dbUser] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, user.email))
-      .limit(1);
-
-    if (dbUser) {
-      const rows = await db
-        .select({
-          reviewId: reviews.id,
-          courseId: courses.id,
-          courseName: courses.name,
-          faculty: courses.faculty,
-          day: courses.day,
-          period: courses.period,
-          teacher: courses.teacher,
-          easy: reviews.easy,
-          interesting: reviews.interesting,
-          text: reviews.text,
-          tags: reviews.tags,
-          helpful: reviews.helpful,
-          createdAt: reviews.createdAt,
-        })
-        .from(reviews)
-        .innerJoin(courses, eq(reviews.courseId, courses.id))
-        .where(eq(reviews.userId, dbUser.id))
-        .orderBy(desc(reviews.createdAt));
-
-      myReviews = rows.map((row) => ({
-        ...row,
-        createdAt: new Intl.DateTimeFormat("ja-JP", {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }).format(row.createdAt),
-      }));
     }
   }
 
