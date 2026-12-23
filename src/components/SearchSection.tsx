@@ -11,12 +11,15 @@ import {
   SlidersHorizontal,
   Sparkles,
   Star,
+  Tag,
   Ticket,
+  X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import CourseRequestModal from "@/components/CourseRequestModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TAG_CATEGORIES } from "@/data/course-tags";
 
 const DAYS = ["月", "火", "水", "木", "金"];
 const PERIODS = [1, 2, 3, 4, 5];
@@ -31,6 +34,7 @@ export type SearchFilters = {
   onDemand: boolean;
   noExam: boolean;
   lottery: boolean;
+  selectedTags: string[];
   selectedSlots: string[];
 };
 
@@ -52,11 +56,14 @@ export default function SearchSection({
   const [onDemand, setOnDemand] = useState(false);
   const [noExam, setNoExam] = useState(false);
   const [lottery, setLottery] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedSlots, setSelectedSlots] = useState<string[]>([]);
 
-  useEffect(() => {
-    setKeyword(initialKeyword);
-  }, [initialKeyword]);
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+  };
 
   const toggleSlot = (slot: string) => {
     setSelectedSlots((prev) =>
@@ -74,20 +81,25 @@ export default function SearchSection({
     setOnDemand(false);
     setNoExam(false);
     setLottery(false);
+    setSelectedTags([]);
     setSelectedSlots([]);
   };
+
+  const detailActiveCount =
+    selectedTags.length +
+    selectedSlots.length +
+    Number(lottery) +
+    Number(minStar3) +
+    Number(minHeart3);
 
   const hasAnyFilter =
     keyword.trim() !== "" ||
     faculty !== "すべて" ||
-    minStar3 ||
-    minHeart3 ||
     rakutan ||
     interesting ||
     onDemand ||
     noExam ||
-    lottery ||
-    selectedSlots.length > 0;
+    detailActiveCount > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,19 +113,21 @@ export default function SearchSection({
       onDemand,
       noExam,
       lottery,
+      selectedTags,
       selectedSlots,
     });
   };
 
-  const quickFilters = [
+  // 前面に表示するよく使う4項目だけ
+  const primaryFilters = [
     {
-      label: "楽単（☆4以上）",
+      label: "楽単（☆4+）",
       active: rakutan,
       toggle: () => setRakutan((prev) => !prev),
       icon: Sparkles,
     },
     {
-      label: "面白い（♡4以上）",
+      label: "面白い（♡4+）",
       active: interesting,
       toggle: () => setInteresting((prev) => !prev),
       icon: Flame,
@@ -130,6 +144,10 @@ export default function SearchSection({
       toggle: () => setNoExam((prev) => !prev),
       icon: FileCheck2,
     },
+  ];
+
+  // 細かな評価・抽選条件は詳細検索内へ収納
+  const extraFilters = [
     {
       label: "抽選あり",
       active: lottery,
@@ -175,7 +193,8 @@ export default function SearchSection({
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-7">
+      <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-7">
+        {/* キーワード入力＋検索ボタン */}
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-4 h-4.5 w-4.5 -translate-y-1/2 text-zinc-400" />
@@ -198,6 +217,7 @@ export default function SearchSection({
           </Button>
         </div>
 
+        {/* 学部・科目群 */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label
@@ -242,8 +262,9 @@ export default function SearchSection({
           </div>
         </div>
 
+        {/* 前面クイックフィルター（4つに厳選して見やすく） */}
         <div className="flex flex-wrap items-center gap-2">
-          {quickFilters.map((item) => {
+          {primaryFilters.map((item) => {
             const Icon = item.icon;
             return (
               <button
@@ -264,25 +285,125 @@ export default function SearchSection({
           })}
         </div>
 
+        {/* 詳細検索で選んだタグがあれば選択中チップだけ表示 */}
+        {selectedTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[#fdf2f4]/70 px-3 py-2">
+            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#8e1728]">
+              <Tag className="h-3 w-3" />
+              選択中タグ:
+            </span>
+            {selectedTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => toggleTag(tag)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#8e1728] px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:bg-[#731220]"
+              >
+                #{tag}
+                <X className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* 詳細検索（タグ・追加条件・曜日時限・キャンパス） */}
         <details className="group rounded-xl border border-zinc-200/80 bg-zinc-50/50">
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-bold text-zinc-700 transition-colors hover:text-zinc-900 [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-2">
               <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-500" />
-              <span>詳細検索（曜日・時限・キャンパス）</span>
-              {selectedSlots.length > 0 && (
+              <span>詳細検索（特徴タグ・曜日・時限・キャンパス）</span>
+              {detailActiveCount > 0 && (
                 <Badge className="h-5 rounded-full bg-[#8e1728] px-2 text-[11px] font-bold text-white">
-                  {selectedSlots.length}コマ選択中
+                  {detailActiveCount}件設定中
                 </Badge>
               )}
             </span>
-            <ChevronDown className="h-4 w-4 text-zinc-400 transition-transform duration-200 group-open:rotate-180" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 group-open:rotate-180" />
           </summary>
 
-          <div className="border-t border-zinc-200/70 bg-white p-4 sm:p-5">
+          <div className="space-y-6 border-t border-zinc-200/70 bg-white p-4 sm:p-5">
+            {/* カテゴリ別タグ絞り込み */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800">
+                  <Tag className="h-3.5 w-3.5 text-[#8e1728]" />
+                  特徴タグで絞り込む（複数選択可）
+                </span>
+                {selectedTags.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTags([])}
+                    className="cursor-pointer text-xs font-medium text-[#8e1728] hover:underline"
+                  >
+                    タグをクリア
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-3.5">
+                {TAG_CATEGORIES.map((category) => (
+                  <div key={category.label} className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-zinc-400">
+                      {category.label}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {category.tags.map((tag) => {
+                        const active = selectedTags.includes(tag);
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleTag(tag)}
+                            aria-pressed={active}
+                            className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95 ${
+                              active
+                                ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
+                                : "border-zinc-200 bg-white text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+                            }`}
+                          >
+                            #{tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 追加条件 */}
+            <div>
+              <p className="mb-2 text-xs font-bold text-zinc-800">
+                評価・抽選条件
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {extraFilters.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={item.toggle}
+                      aria-pressed={item.active}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                        item.active
+                          ? "border-[#8e1728] bg-[#8e1728] text-white shadow-xs"
+                          : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 曜日時限・キャンパス */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-bold text-zinc-700">
+                  <span className="text-xs font-bold text-zinc-800">
                     曜日・時限
                   </span>
                   {selectedSlots.length > 0 && (
@@ -342,7 +463,7 @@ export default function SearchSection({
               <div>
                 <label
                   htmlFor="campus-select"
-                  className="mb-3 block text-xs font-bold text-zinc-700"
+                  className="mb-3 block text-xs font-bold text-zinc-800"
                 >
                   キャンパス
                 </label>

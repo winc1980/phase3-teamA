@@ -1,15 +1,15 @@
 "use client";
 
 import {
-	ChevronRight,
-	Clock,
-	MessageSquareText,
-	SearchX,
-	UserRound,
-	X,
+  ChevronRight,
+  Clock,
+  MessageSquareText,
+  SearchX,
+  UserRound,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Hearts } from "@/components/hearts";
 import RankingSection from "@/components/RankingSection";
 import SearchSection, { type SearchFilters } from "@/components/SearchSection";
@@ -19,239 +19,267 @@ import { Button } from "@/components/ui/button";
 import { averageEasy, averageInteresting, type Course } from "@/data/dummy";
 
 function buildKeywordFilters(keyword: string): SearchFilters {
-	return {
-		keyword,
-		faculty: "すべて",
-		minStar3: false,
-		minHeart3: false,
-		rakutan: false,
-		interesting: false,
-		onDemand: false,
-		noExam: false,
-		lottery: false,
-		selectedSlots: [],
-	};
+  return {
+    keyword,
+    faculty: "すべて",
+    minStar3: false,
+    minHeart3: false,
+    rakutan: false,
+    interesting: false,
+    onDemand: false,
+    noExam: false,
+    lottery: false,
+    selectedTags: [],
+    selectedSlots: [],
+  };
+}
+
+function getReviewTags(course: Course): string[] {
+  const counts: Record<string, number> = {};
+  for (const r of course.reviews) {
+    if ("tags" in r && Array.isArray(r.tags)) {
+      for (const tag of r.tags) {
+        if (typeof tag === "string") {
+          counts[tag] = (counts[tag] ?? 0) + 1;
+        }
+      }
+    }
+  }
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([tag]) => tag);
+}
+
+function hasAnyKeywordInReviews(course: Course, keywords: string[]): boolean {
+  const tags = getReviewTags(course);
+  return keywords.some(
+    (kw) =>
+      tags.some((t) => t.includes(kw)) ||
+      course.reviews.some((r) => r.text.includes(kw)),
+  );
 }
 
 export default function TopCourseExplorer({
-	initialCourses,
-	initialKeyword = "",
+  initialCourses,
+  initialKeyword = "",
 }: {
-	initialCourses: Course[];
-	initialKeyword?: string;
+  initialCourses: Course[];
+  initialKeyword?: string;
 }) {
-	const [filters, setFilters] = useState<SearchFilters | null>(
-		initialKeyword ? buildKeywordFilters(initialKeyword) : null,
-	);
+  const [filters, setFilters] = useState<SearchFilters | null>(
+    initialKeyword ? buildKeywordFilters(initialKeyword) : null,
+  );
 
-	useEffect(() => {
-		if (initialKeyword) {
-			setFilters(buildKeywordFilters(initialKeyword));
-		}
-	}, [initialKeyword]);
+  const filteredCourses = filters
+    ? initialCourses.filter((course) => {
+        const easyAvg = averageEasy(course);
+        const interestingAvg = averageInteresting(course);
+        const courseTags = getReviewTags(course);
 
-	const filteredCourses = filters
-		? initialCourses.filter((course) => {
-				const easyAvg = averageEasy(course);
-				const interestingAvg = averageInteresting(course);
+        const kw = filters.keyword.trim().toLowerCase();
+        const matchesKeyword =
+          kw === "" ||
+          course.name.toLowerCase().includes(kw) ||
+          course.teacher.toLowerCase().includes(kw) ||
+          courseTags.some((t) => t.toLowerCase().includes(kw)) ||
+          course.reviews.some((r) => r.text.toLowerCase().includes(kw));
 
-				const kw = filters.keyword.trim().toLowerCase();
-				const matchesKeyword =
-					kw === "" ||
-					course.name.toLowerCase().includes(kw) ||
-					course.teacher.toLowerCase().includes(kw) ||
-					course.reviews.some((r) => {
-						const matchesText = r.text.toLowerCase().includes(kw);
-						const tags = "tags" in r && Array.isArray(r.tags) ? r.tags : [];
-						const matchesTag = tags.some(
-							(t) => typeof t === "string" && t.toLowerCase().includes(kw),
-						);
-						return matchesText || matchesTag;
-					});
+        const matchesFaculty =
+          filters.faculty === "すべて" ||
+          filters.faculty.startsWith(course.faculty) ||
+          course.faculty.startsWith(filters.faculty);
 
-				const matchesFaculty =
-					filters.faculty === "すべて" ||
-					filters.faculty.startsWith(course.faculty) ||
-					course.faculty.startsWith(filters.faculty);
+        const matchesStar3 = !filters.minStar3 || easyAvg >= 3;
+        const matchesHeart3 = !filters.minHeart3 || interestingAvg >= 3;
+        const matchesRakutan = !filters.rakutan || easyAvg >= 4;
+        const matchesInteresting = !filters.interesting || interestingAvg >= 4;
 
-				const matchesStar3 = !filters.minStar3 || easyAvg >= 3;
-				const matchesHeart3 = !filters.minHeart3 || interestingAvg >= 3;
-				const matchesRakutan = !filters.rakutan || easyAvg >= 4;
-				const matchesInteresting = !filters.interesting || interestingAvg >= 4;
+        const matchesOnDemand =
+          !filters.onDemand ||
+          hasAnyKeywordInReviews(course, ["フルオンデマンド", "オンデマンド"]);
+        const matchesNoExam =
+          !filters.noExam ||
+          hasAnyKeywordInReviews(course, ["テストなし", "レポート中心"]);
+        const matchesLottery =
+          !filters.lottery || hasAnyKeywordInReviews(course, ["抽選"]);
 
-				const courseSlot = `${course.day}-${course.period}`;
-				const matchesSlot =
-					filters.selectedSlots.length === 0 ||
-					filters.selectedSlots.includes(courseSlot);
+        const matchesSelectedTags =
+          filters.selectedTags.length === 0 ||
+          filters.selectedTags.every((tag) => courseTags.includes(tag));
 
-				return (
-					matchesKeyword &&
-					matchesFaculty &&
-					matchesStar3 &&
-					matchesHeart3 &&
-					matchesRakutan &&
-					matchesInteresting &&
-					matchesSlot
-				);
-			})
-		: [];
+        const courseSlot = `${course.day}-${course.period}`;
+        const matchesSlot =
+          filters.selectedSlots.length === 0 ||
+          filters.selectedSlots.includes(courseSlot);
 
-	return (
-		<div className="flex flex-col gap-8">
-			<SearchSection
-				initialKeyword={initialKeyword}
-				onSearch={(newFilters) => setFilters(newFilters)}
-			/>
+        return (
+          matchesKeyword &&
+          matchesFaculty &&
+          matchesStar3 &&
+          matchesHeart3 &&
+          matchesRakutan &&
+          matchesInteresting &&
+          matchesOnDemand &&
+          matchesNoExam &&
+          matchesLottery &&
+          matchesSelectedTags &&
+          matchesSlot
+        );
+      })
+    : [];
 
-			{filters ? (
-				<section className="space-y-4">
-					<div className="flex flex-wrap items-center justify-between gap-2 px-1">
-						<div className="flex items-center gap-2.5">
-							<h2 className="text-lg font-bold tracking-tight text-zinc-900">
-								検索結果
-							</h2>
-							<Badge
-								variant="secondary"
-								className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
-							>
-								{filteredCourses.length}件
-							</Badge>
-						</div>
-						<button
-							type="button"
-							onClick={() => setFilters(null)}
-							className="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900"
-						>
-							<X className="h-3.5 w-3.5" />
-							ランキングに戻る
-						</button>
-					</div>
+  return (
+    <div className="flex flex-col gap-8">
+      <SearchSection
+        initialKeyword={initialKeyword}
+        onSearch={(newFilters) => setFilters(newFilters)}
+      />
 
-					{filteredCourses.length === 0 ? (
-						<div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white px-6 py-14 text-center shadow-xs">
-							<div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
-								<SearchX className="h-6 w-6" />
-							</div>
-							<p className="mt-4 text-base font-bold text-zinc-900">
-								条件に一致する授業が見つかりませんでした
-							</p>
-							<p className="mt-1 text-xs text-zinc-500">
-								キーワードを変えるか、絞り込み条件を緩めて再度お試しください。
-							</p>
-							<Button
-								type="button"
-								variant="outline"
-								onClick={() => setFilters(null)}
-								className="mt-5 rounded-full px-5 text-xs font-bold"
-							>
-								検索条件をクリアして戻る
-							</Button>
-						</div>
-					) : (
-						<ul className="grid grid-cols-1 gap-3.5">
-							{filteredCourses.map((course, index) => {
-								const easyAvg = averageEasy(course);
-								const interestingAvg = averageInteresting(course);
+      {filters ? (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-lg font-bold tracking-tight text-zinc-900">
+                検索結果
+              </h2>
+              <Badge
+                variant="secondary"
+                className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+              >
+                {filteredCourses.length}件
+              </Badge>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFilters(null)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900"
+            >
+              <X className="h-3.5 w-3.5" />
+              ランキングに戻る
+            </button>
+          </div>
 
-								const courseTagsList = [
-									["過去問あり", "出席ゆるい", "テスト重視"],
-									["毎週課題あり", "実力がつく", "演習中心"],
-									["期末試験難", "出席必須", "語学必修"],
-								];
-								const tags = courseTagsList[index % courseTagsList.length];
+          {filteredCourses.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white px-6 py-14 text-center shadow-xs">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
+                <SearchX className="h-6 w-6" />
+              </div>
+              <p className="mt-4 text-base font-bold text-zinc-900">
+                条件に一致する授業が見つかりませんでした
+              </p>
+              <p className="mt-1 text-xs text-zinc-500">
+                キーワードを変えるか、絞り込み条件を緩めて再度お試しください。
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setFilters(null)}
+                className="mt-5 rounded-full px-5 text-xs font-bold"
+              >
+                検索条件をクリアして戻る
+              </Button>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 gap-3.5">
+              {filteredCourses.map((course) => {
+                const easyAvg = averageEasy(course);
+                const interestingAvg = averageInteresting(course);
+                const courseTags = getReviewTags(course).slice(0, 5);
 
-								return (
-									<li key={course.id}>
-										<Link
-											href={`/class-detail/${course.id}`}
-											className="group block rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
-										>
-											<div className="flex items-start justify-between gap-4">
-												<div className="min-w-0 space-y-1.5">
-													<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
-														<span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
-															{course.faculty}
-														</span>
-														<span className="inline-flex items-center gap-1">
-															<Clock className="h-3.5 w-3.5 text-zinc-400" />
-															{course.day}曜{course.period}限
-														</span>
-														<span className="inline-flex items-center gap-1">
-															<UserRound className="h-3.5 w-3.5 text-zinc-400" />
-															{course.teacher}
-														</span>
-													</div>
+                return (
+                  <li key={course.id}>
+                    <Link
+                      href={`/class-detail/${course.id}`}
+                      className="group block rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
+                            <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
+                              {course.faculty}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                              {course.day}曜{course.period}限
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <UserRound className="h-3.5 w-3.5 text-zinc-400" />
+                              {course.teacher}
+                            </span>
+                          </div>
 
-													<h3 className="text-lg font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
-														{course.name}
-													</h3>
-												</div>
+                          <h3 className="text-lg font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
+                            {course.name}
+                          </h3>
+                        </div>
 
-												<span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white">
-													<ChevronRight className="h-4 w-4" />
-												</span>
-											</div>
+                        <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white">
+                          <ChevronRight className="h-4 w-4" />
+                        </span>
+                      </div>
 
-											<div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-												{course.reviews.length > 0 ? (
-													<>
-														<div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
-															<span className="text-[11px] font-semibold text-amber-700">
-																楽単
-															</span>
-															<Stars rating={easyAvg} />
-															<span className="font-bold text-zinc-900 tabular-nums">
-																{easyAvg.toFixed(1)}
-															</span>
-														</div>
-														<div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
-															<span className="text-[11px] font-semibold text-rose-700">
-																面白さ
-															</span>
-															<Hearts rating={interestingAvg} />
-															<span className="font-bold text-zinc-900 tabular-nums">
-																{interestingAvg.toFixed(1)}
-															</span>
-														</div>
-														<span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
-															<MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
-															{course.reviews.length}件の口コミ
-														</span>
-													</>
-												) : (
-													<span className="text-xs text-zinc-400">
-														まだ口コミがありません
-													</span>
-												)}
-											</div>
+                      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                        {course.reviews.length > 0 ? (
+                          <>
+                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
+                              <span className="text-[11px] font-semibold text-amber-700">
+                                楽単
+                              </span>
+                              <Stars rating={easyAvg} />
+                              <span className="font-bold text-zinc-900 tabular-nums">
+                                {easyAvg.toFixed(1)}
+                              </span>
+                            </div>
+                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
+                              <span className="text-[11px] font-semibold text-rose-700">
+                                面白さ
+                              </span>
+                              <Hearts rating={interestingAvg} />
+                              <span className="font-bold text-zinc-900 tabular-nums">
+                                {interestingAvg.toFixed(1)}
+                              </span>
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
+                              <MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
+                              {course.reviews.length}件の口コミ
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-xs text-zinc-400">
+                            まだ口コミがありません
+                          </span>
+                        )}
+                      </div>
 
-											<div className="mt-3 flex flex-wrap gap-1.5">
-												{tags.map((tag) => (
-													<Badge
-														key={tag}
-														variant="secondary"
-														className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
-													>
-														#{tag}
-													</Badge>
-												))}
-											</div>
+                      {courseTags.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {courseTags.map((tag) => (
+                            <Badge
+                              key={tag}
+                              variant="secondary"
+                              className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
+                            >
+                              #{tag}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
 
-											{course.reviews.length > 0 && (
-												<p className="mt-3.5 line-clamp-2 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
-													“{course.reviews[0].text}”
-												</p>
-											)}
-										</Link>
-									</li>
-								);
-							})}
-						</ul>
-					)}
-				</section>
-			) : (
-				<RankingSection courses={initialCourses} />
-			)}
-		</div>
-	);
+                      {course.reviews.length > 0 && (
+                        <p className="mt-3.5 line-clamp-2 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
+                          “{course.reviews[0].text}”
+                        </p>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <RankingSection courses={initialCourses} />
+      )}
+    </div>
+  );
 }

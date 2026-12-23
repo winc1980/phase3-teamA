@@ -28,6 +28,7 @@ async function HomeContent({
 
   return (
     <TopCourseExplorer
+      key={q ?? ""}
       initialCourses={initialCourses}
       initialKeyword={q ?? ""}
     />
