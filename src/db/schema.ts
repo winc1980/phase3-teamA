@@ -5,11 +5,12 @@ import {
   serial,
   text,
   timestamp,
+  unique,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  email: text("email").notNull().unique(), 
+  email: text("email").notNull().unique(),
   name: text("name"),
 });
 
@@ -34,10 +35,56 @@ export const reviews = pgTable("reviews", {
   userId: integer("user_id")
     .notNull()
     .references(() => users.id),
-  easy: real("easy").notNull(), 
+  easy: real("easy").notNull(),
   interesting: real("interesting").notNull().default(3),
   tags: text("tags").array().notNull().default([]),
   text: text("text").notNull(),
   helpful: integer("helpful").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// 「参考になった」の1人1回管理テーブル
+export const reviewLikes = pgTable(
+  "review_likes",
+  {
+    id: serial("id").primaryKey(),
+    reviewId: integer("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [unique("review_likes_review_user_unique").on(t.reviewId, t.userId)],
+);
+
+// 未登録授業リクエスト保存テーブル
+export const courseRequests = pgTable("course_requests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  courseName: text("course_name").notNull(),
+  teacher: text("teacher").notNull().default(""),
+  faculty: text("faculty").notNull(),
+  memo: text("memo").notNull().default(""),
+  status: text("status").notNull().default("pending"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// お気に入り授業テーブル（1人1授業につき1件）
+export const favorites = pgTable(
+  "favorites",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [unique("favorites_course_user_unique").on(t.courseId, t.userId)],
+);
