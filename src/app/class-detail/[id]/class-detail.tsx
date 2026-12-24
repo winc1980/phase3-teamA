@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   ArrowLeft,
   Award,
+  BarChart3,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -59,6 +60,85 @@ function lotteryBadgeStyle(tone: LotteryBadge["tone"]): string {
     return "border-emerald-200 bg-emerald-50 text-emerald-700";
   }
   return "border-amber-200 bg-amber-50 text-amber-800";
+}
+
+type EvalBreakdownItem = {
+  key: "exam" | "report" | "participation";
+  label: string;
+  percent: number;
+  barClass: string;
+  dotClass: string;
+};
+
+/** シラバス連携前の目安ゲージを算出（口コミタグがある場合は矛盾しないように調整） */
+function buildEvaluationGauge(
+  allTags: string[],
+  hasReviews: boolean,
+): EvalBreakdownItem[] {
+  let exam = 50;
+  let report = 30;
+  let participation = 20;
+
+  if (hasReviews && allTags.length > 0) {
+    exam = 40;
+    report = 35;
+    participation = 25;
+
+    const hasTag = (keyword: string) =>
+      allTags.some((t) => t.includes(keyword));
+
+    if (hasTag("テストなし") || hasTag("試験なし")) {
+      exam = 0;
+    } else if (hasTag("テスト重視") || hasTag("試験重視")) {
+      exam += 30;
+    }
+
+    if (hasTag("レポート重視")) {
+      report += 35;
+    } else if (hasTag("レポート")) {
+      report += 15;
+    }
+
+    if (hasTag("出席重視") || hasTag("平常点") || hasTag("グループワーク")) {
+      participation += 15;
+    }
+    if (hasTag("出席ゆるい") || hasTag("出席なし")) {
+      participation = Math.max(10, participation - 10);
+    }
+
+    const total = exam + report + participation;
+    if (total > 0) {
+      const rawExam = Math.round((exam / total) * 100);
+      const rawReport = Math.round((report / total) * 100);
+      exam = rawExam;
+      report = rawReport;
+      participation = Math.max(0, 100 - rawExam - rawReport);
+    }
+  }
+
+  return [
+    {
+      key: "exam",
+      label: "試験",
+      percent: exam,
+      barClass: "bg-[#8e1728]",
+      dotClass: "bg-[#8e1728]",
+    },
+    {
+      key: "report",
+      label: "レポート・課題",
+      percent: report,
+      barClass: "bg-amber-500",
+      dotClass: "bg-amber-500",
+    },
+    {
+      key: "participation",
+      label: "平常点・出席",
+      percent: participation,
+      barClass: "bg-emerald-500",
+      dotClass: "bg-emerald-500",
+    },
+  ];
 }
 
 export default async function ClassDetail({
@@ -151,7 +231,7 @@ export default async function ClassDetail({
             dbReviews.length,
         );
 
-// マイルストーン風：項目ごとの最多回答を自動集計
+  // マイルストーン風：項目ごとの最多回答を自動集計
   const milestoneSummary = MILESTONE_SPEC_ROWS.flatMap((row) => {
     const counts = row.options
       .map((opt) => ({
@@ -172,6 +252,26 @@ export default async function ClassDetail({
       },
     ];
   });
+
+  // 集計カードに含まれている定型項目タグは「その他の特徴タグ」から除外して重複を防止
+  const milestoneOptionSet = new Set<string>(
+    MILESTONE_SPEC_ROWS.flatMap((row) => [...row.options]),
+  );
+
+  const allReviewTags = dbReviews.flatMap((r) => r.tags ?? []);
+
+  const extraTagCounts = Object.entries(
+    allReviewTags.reduce<Record<string, number>>((acc, tag) => {
+      if (milestoneOptionSet.has(tag)) return acc;
+      acc[tag] = (acc[tag] ?? 0) + 1;
+      return acc;
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]);
+
+  const evaluationGauge = buildEvaluationGauge(
+    allReviewTags,
+    dbReviews.length > 0,
+  );
 
   const attendanceLabel =
     dbCourse.attendance === "1"
@@ -197,16 +297,6 @@ export default async function ClassDetail({
     },
     { label: "出欠確認", value: attendanceLabel, icon: CheckCircle2 },
   ];
-
-  // レビュータグの自動集計（多い順）
-  const tagCounts = Object.entries(
-    dbReviews.reduce<Record<string, number>>((acc, review) => {
-      for (const tag of review.tags ?? []) {
-        acc[tag] = (acc[tag] ?? 0) + 1;
-      }
-      return acc;
-    }, {}),
-  ).sort((a, b) => b[1] - a[1]);
 
   const courseCode = `21${String(dbCourse.id).padStart(4, "0")}A01`;
 
@@ -366,10 +456,64 @@ export default async function ClassDetail({
         </div>
       </section>
 
-      {/* マイルストーン風集計・タグ・授業基本情報カード */}
+      {/* 評価割合ゲージ・マイルストーン風集計・授業基本情報カード */}
       <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-7">
         <div className="space-y-6">
-          {/* 口コミから自動集計した授業データ（マイルストーン風） */}
+          {/* 成績評価の割合ゲージ（シラバスから反映予定） */}
+          <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+                <BarChart3 className="h-4 w-4 text-[#8e1728]" />
+                成績評価の割合
+              </h2>
+              <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-500">
+                シラバスから反映予定
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 p-4">
+              {/* スタックゲージ */}
+              <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-zinc-200/70">
+                {evaluationGauge.map((item) =>
+                  item.percent > 0 ? (
+                    <div
+                      key={item.key}
+                      className={`h-full transition-all ${item.barClass}`}
+                      style={{ width: `${item.percent}%` }}
+                      title={`${item.label} ${item.percent}%`}
+                    />
+                  ) : null,
+                )}
+              </div>
+
+              {/* 凡例 */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  {evaluationGauge.map((item) => (
+                    <span
+                      key={item.key}
+                      className="inline-flex items-center gap-1.5 font-semibold text-zinc-700"
+                    >
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full ${item.dotClass}`}
+                      />
+                      <span>{item.label}</span>
+                      <span className="font-bold text-zinc-900 tabular-nums">
+                        {item.percent}%
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                <span className="text-[11px] text-zinc-400">
+                  {dbReviews.length > 0
+                    ? "※口コミ傾向からの目安（シラバス連携後に確定値へ更新）"
+                    : "※仮の目安（シラバス連携後に正確な割合を反映予定）"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 口コミから自動集計した授業データ（マイルストーン風・クリックで検索可） */}
           <div>
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
@@ -377,27 +521,28 @@ export default async function ClassDetail({
                 口コミ集計データ（最多回答）
               </h2>
               <span className="text-[11px] text-zinc-400">
-                みんなの投稿から自動集計
+                みんなの投稿から自動集計・タップで関連検索
               </span>
             </div>
 
             {milestoneSummary.length > 0 ? (
               <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
                 {milestoneSummary.map((item) => (
-                  <div
+                  <Link
                     key={item.key}
-                    className="rounded-xl border border-zinc-200/70 bg-zinc-50/70 px-3 py-2.5"
+                    href={`/?q=${encodeURIComponent(item.top.label)}`}
+                    className="group rounded-xl border border-zinc-200/70 bg-zinc-50/70 px-3 py-2.5 transition hover:border-[#8e1728]/40 hover:bg-[#fdf2f4]/60"
                   >
-                    <dt className="text-[11px] font-semibold text-zinc-400">
+                    <dt className="text-[11px] font-semibold text-zinc-400 group-hover:text-[#8e1728]/80">
                       {item.label}
                     </dt>
-                    <dd className="mt-1 flex items-center justify-between gap-1 text-xs font-bold text-zinc-900">
+                    <dd className="mt-1 flex items-center justify-between gap-1 text-xs font-bold text-zinc-900 group-hover:text-[#8e1728]">
                       <span className="truncate">{item.top.label}</span>
                       <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#8e1728] tabular-nums">
                         {item.top.count}
                       </span>
                     </dd>
-                  </div>
+                  </Link>
                 ))}
               </dl>
             ) : (
@@ -407,15 +552,15 @@ export default async function ClassDetail({
             )}
           </div>
 
-          {/* みんなのタグ集計 */}
-          {tagCounts.length > 0 && (
+          {/* 定型項目以外の追加タグがある場合のみ表示 */}
+          {extraTagCounts.length > 0 && (
             <div>
               <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-zinc-900">
                 <Tag className="h-4 w-4 text-[#8e1728]" />
-                口コミでよく挙げられている特徴
+                その他の特徴タグ
               </h2>
               <div className="flex flex-wrap gap-2">
-                {tagCounts.map(([tag, count]) => (
+                {extraTagCounts.map(([tag, count]) => (
                   <Link
                     key={tag}
                     href={`/?q=${encodeURIComponent(tag)}`}
