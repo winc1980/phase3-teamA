@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   Award,
   BarChart3,
-  BookOpen,
-  Calendar,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -282,13 +280,8 @@ export default async function ClassDetail({
           ? "出欠なし"
           : dbCourse.attendance || "未設定";
 
+  // 上部ヘッダーと重複しない補足情報のみ表示
   const courseSpecs = [
-    { label: "対象学部", value: dbCourse.faculty, icon: BookOpen },
-    {
-      label: "曜日・時限",
-      value: `${dbCourse.day}曜 ${dbCourse.period}限`,
-      icon: Clock,
-    },
     { label: "単位数", value: `${dbCourse.credits}単位`, icon: Award },
     {
       label: "履修人数",
@@ -365,7 +358,9 @@ export default async function ClassDetail({
               <CourseQuickActions courseCode={courseCode} />
             </div>
 
-            <div className="shrink-0 self-start">
+            {/* ファーストビューに「レビュー投稿」＆「お気に入り」を横並び配置 */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
+              <ReviewButton courseId={dbCourse.id} courseTitle={dbCourse.name} />
               <FavButton
                 courseId={dbCourse.id}
                 initialFavorited={initialFavorited}
@@ -456,7 +451,7 @@ export default async function ClassDetail({
         </div>
       </section>
 
-      {/* 評価割合ゲージ・マイルストーン風集計・授業基本情報カード */}
+      {/* 評価割合ゲージ・マイルストーン風集計・授業の補足情報カード */}
       <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-7">
         <div className="space-y-6">
           {/* 成績評価の割合ゲージ（シラバスから反映予定） */}
@@ -472,7 +467,6 @@ export default async function ClassDetail({
             </div>
 
             <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 p-4">
-              {/* スタックゲージ */}
               <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-zinc-200/70">
                 {evaluationGauge.map((item) =>
                   item.percent > 0 ? (
@@ -486,7 +480,6 @@ export default async function ClassDetail({
                 )}
               </div>
 
-              {/* 凡例 */}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   {evaluationGauge.map((item) => (
@@ -576,37 +569,22 @@ export default async function ClassDetail({
             </div>
           )}
 
-          {/* 授業スペック一覧 */}
+          {/* 授業の補足情報（上部ヘッダーと重複しない項目のみ） */}
           <div>
-            <h2 className="mb-3 text-sm font-bold text-zinc-900">授業情報</h2>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {/* 学期（季節・通年アイコン付き） */}
-              <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 px-3.5 py-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400">
-                  <Calendar className="h-3.5 w-3.5 text-zinc-400" />
-                  学期
-                </dt>
-                <dd className="mt-1.5">
-                  {dbCourse.semester ? (
-                    <SemesterBadge semester={dbCourse.semester} />
-                  ) : (
-                    <span className="text-sm font-bold text-zinc-900">
-                      未設定
-                    </span>
-                  )}
-                </dd>
-              </div>
-
+            <h2 className="mb-3 text-sm font-bold text-zinc-900">
+              授業の補足情報
+            </h2>
+            <dl className="grid grid-cols-3 gap-2 sm:gap-3">
               {courseSpecs.map((spec) => {
                 const Icon = spec.icon;
                 return (
                   <div
                     key={spec.label}
-                    className="rounded-xl border border-zinc-100 bg-zinc-50/70 px-3.5 py-3"
+                    className="rounded-xl border border-zinc-100 bg-zinc-50/70 px-3 py-2.5 sm:px-3.5 sm:py-3"
                   >
                     <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400">
-                      <Icon className="h-3.5 w-3.5 text-zinc-400" />
-                      {spec.label}
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                      <span className="truncate">{spec.label}</span>
                     </dt>
                     <dd className="mt-1 text-sm font-bold text-zinc-900">
                       {spec.value}

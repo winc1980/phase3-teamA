@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  BookOpen,
   Bookmark,
+  BookOpen,
   Check,
   Clock,
   ExternalLink,
@@ -60,6 +60,8 @@ type MypageTabsProps = {
   myReviews: MyReviewItem[];
   favoriteCourses: FavoriteCourseItem[];
 };
+
+const MAX_VISIBLE_TAGS = 5;
 
 const QUICK_MEMO_CHIPS = [
   "1次登録で出す",
@@ -141,6 +143,7 @@ function FavoriteMemoCard({ course }: { course: FavoriteCourseItem }) {
             maxLength={120}
             value={memo}
             onChange={(e) => setMemo(e.target.value)}
+            aria-label="履修登録メモ"
             placeholder="例：1次で出す／落ちたら火2の〇〇に変更"
             className="h-9 flex-1 rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-800 placeholder-zinc-400 focus:border-[#8e1728]/50 focus:ring-2 focus:ring-[#8e1728]/10 focus:outline-none"
           />
@@ -183,7 +186,18 @@ export default function MypageTabs({
   >("reviews");
   const [editingReview, setEditingReview] = useState<MyReviewItem | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [expandedTagReviewIds, setExpandedTagReviewIds] = useState<number[]>(
+    [],
+  );
   const [isPending, startTransition] = useTransition();
+
+  const toggleExpandTags = (reviewId: number) => {
+    setExpandedTagReviewIds((prev) =>
+      prev.includes(reviewId)
+        ? prev.filter((id) => id !== reviewId)
+        : [...prev, reviewId],
+    );
+  };
 
   const handleUpdateReview = (input: ReviewInput) => {
     if (!editingReview) return;
@@ -231,7 +245,7 @@ export default function MypageTabs({
 
   return (
     <section className="space-y-4">
- {/* タブ切り替え（3タブ） */}
+      {/* タブ切り替え（3タブ・件数表示を統一） */}
       <div className="grid grid-cols-1 gap-1.5 rounded-2xl border border-zinc-200/80 bg-white p-1.5 shadow-xs sm:grid-cols-3">
         <button
           type="button"
@@ -267,7 +281,7 @@ export default function MypageTabs({
           }`}
         >
           <BookOpen className="h-4 w-4" />
-          履修中の授業
+          履修中の授業（0）
         </button>
       </div>
 
@@ -313,6 +327,11 @@ export default function MypageTabs({
           <ul className="space-y-3.5">
             {myReviews.map((review) => {
               const tags = review.tags ?? [];
+              const isExpanded = expandedTagReviewIds.includes(review.reviewId);
+              const visibleTags = isExpanded
+                ? tags
+                : tags.slice(0, MAX_VISIBLE_TAGS);
+              const hiddenTags = tags.slice(MAX_VISIBLE_TAGS);
               const isConfirming = confirmDeleteId === review.reviewId;
 
               return (
@@ -343,7 +362,7 @@ export default function MypageTabs({
                       </Link>
                     </div>
 
-                    {/* 編集・削除アクション */}
+                    {/* 編集（枠あり）・削除（枠なし控えめ→ホバーで赤） */}
                     <div className="flex items-center gap-1.5">
                       {isConfirming ? (
                         <>
@@ -377,7 +396,7 @@ export default function MypageTabs({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(review.reviewId)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-zinc-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             削除
@@ -407,10 +426,10 @@ export default function MypageTabs({
                     </span>
                   </div>
 
-                  {/* タグ */}
+                  {/* タグ（最初の5個＋残りは +N で省略・クリックで展開可） */}
                   {tags.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {tags.map((tag) => (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {visibleTags.map((tag) => (
                         <Badge
                           key={tag}
                           variant="secondary"
@@ -419,6 +438,16 @@ export default function MypageTabs({
                           #{tag}
                         </Badge>
                       ))}
+                      {hiddenTags.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => toggleExpandTags(review.reviewId)}
+                          title={hiddenTags.map((t) => `#${t}`).join(" ")}
+                          className="cursor-pointer rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-500 tabular-nums transition hover:bg-zinc-200 hover:text-zinc-800"
+                        >
+                          {isExpanded ? "折りたたむ" : `+${hiddenTags.length}`}
+                        </button>
+                      )}
                     </div>
                   )}
 
