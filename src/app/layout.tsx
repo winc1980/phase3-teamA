@@ -1,4 +1,5 @@
-import { GraduationCap } from "lucide-react";
+import { and, count, eq } from "drizzle-orm";
+import { GraduationCap, ShieldCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { Noto_Sans_JP } from "next/font/google";
 import Image from "next/image";
@@ -7,6 +8,9 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import HeaderSearch from "@/components/HeaderSearch";
 import { Toaster } from "@/components/ui/sonner";
+import { getDb } from "@/db";
+import { notifications } from "@/db/schema";
+import { getCurrentDbUser } from "@/lib/circles";
 import "./globals.css";
 
 const notoSansJP = Noto_Sans_JP({
@@ -25,14 +29,61 @@ async function HeaderAuthMenu() {
   const user = session?.user;
 
   if (user) {
+    let isAdmin = false;
+    let unreadCount = 0;
+
+    try {
+      const dbUser = await getCurrentDbUser();
+      if (dbUser) {
+        isAdmin = dbUser.isAdmin;
+        const db = getDb();
+        const [row] = await db
+          .select({ value: count() })
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, dbUser.id),
+              eq(notifications.isRead, false),
+            ),
+          );
+        unreadCount = row?.value ?? 0;
+      }
+    } catch {
+      // テーブル反映前でもヘッダー描画が落ちないように保護
+    }
+
     return (
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <Link
+          href="/circles"
+          className="relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+        >
+          <Users className="h-4 w-4 text-zinc-400" />
+          <span>サークル</span>
+          {unreadCount > 0 && (
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#8e1728] px-1 text-[10px] font-bold text-white tabular-nums">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
+        </Link>
+
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1 rounded-full bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-zinc-800"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>管理</span>
+          </Link>
+        )}
+
         <Link
           href="/mypage"
           className="rounded-full px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
         >
           マイページ
         </Link>
+
         <Link
           href="/login"
           title={user.name ?? user.email ?? "アカウント"}
@@ -59,6 +110,13 @@ async function HeaderAuthMenu() {
 
   return (
     <div className="flex items-center gap-2">
+      <Link
+        href="/circles"
+        className="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:inline-flex"
+      >
+        <Users className="h-4 w-4 text-zinc-400" />
+        サークル
+      </Link>
       <Link
         href="/login"
         className="rounded-full px-3.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"

@@ -6,12 +6,15 @@ import {
   text,
   timestamp,
   unique,
+  boolean,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name"),
+  role: text("role").notNull().default("user"),
 });
 
 export const courses = pgTable("courses", {
@@ -90,3 +93,54 @@ export const favorites = pgTable(
   },
   (t) => [unique("favorites_course_user_unique").on(t.courseId, t.userId)],
 );
+
+export const circles = pgTable("circles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  status: text("status").notNull().default("pending"), // "pending" | "approved" | "rejected"
+  inviteCode: text("invite_code").notNull().unique(),
+  targetReviews: integer("target_reviews").notNull().default(30),
+  deadline: timestamp("deadline"),
+  leaderUserId: integer("leader_user_id")
+    .notNull()
+    .references(() => users.id),
+  iconUrl: text("icon_url"),
+  webhookUrl: text("webhook_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const circleMembers = pgTable(
+  "circle_members",
+  {
+    id: serial("id").primaryKey(),
+    circleId: integer("circle_id")
+      .notNull()
+      .references(() => circles.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member"), // "leader" | "member"
+    joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("circle_members_circle_user_unique").on(
+      table.circleId,
+      table.userId,
+    ),
+  ],
+);
+
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  circleId: integer("circle_id").references(() => circles.id, {
+    onDelete: "cascade",
+  }),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
