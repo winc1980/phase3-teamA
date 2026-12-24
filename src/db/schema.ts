@@ -37,6 +37,7 @@ export const reviews = pgTable("reviews", {
     .references(() => users.id),
   easy: real("easy").notNull(),
   interesting: real("interesting").notNull().default(3),
+  gradeScore: integer("grade_score").notNull().default(3),
   tags: text("tags").array().notNull().default([]),
   text: text("text").notNull(),
   helpful: integer("helpful").notNull().default(0),
@@ -84,6 +85,7 @@ export const favorites = pgTable(
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    memo: text("memo"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [unique("favorites_course_user_unique").on(t.courseId, t.userId)],

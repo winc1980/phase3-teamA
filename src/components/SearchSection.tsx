@@ -27,6 +27,7 @@ const PERIODS = [1, 2, 3, 4, 5];
 export type SearchFilters = {
   keyword: string;
   faculty: string;
+  semester: string;
   minStar3: boolean;
   minHeart3: boolean;
   rakutan: boolean;
@@ -49,6 +50,7 @@ export default function SearchSection({
 }: SearchSectionProps) {
   const [keyword, setKeyword] = useState(initialKeyword);
   const [faculty, setFaculty] = useState("すべて");
+  const [semester, setSemester] = useState("すべて");
   const [minStar3, setMinStar3] = useState(false);
   const [minHeart3, setMinHeart3] = useState(false);
   const [rakutan, setRakutan] = useState(false);
@@ -74,6 +76,7 @@ export default function SearchSection({
   const handleReset = () => {
     setKeyword("");
     setFaculty("すべて");
+    setSemester("すべて");
     setMinStar3(false);
     setMinHeart3(false);
     setRakutan(false);
@@ -95,6 +98,7 @@ export default function SearchSection({
   const hasAnyFilter =
     keyword.trim() !== "" ||
     faculty !== "すべて" ||
+    semester !== "すべて" ||
     rakutan ||
     interesting ||
     onDemand ||
@@ -106,6 +110,7 @@ export default function SearchSection({
     onSearch({
       keyword,
       faculty,
+      semester,
       minStar3,
       minHeart3,
       rakutan,
@@ -118,7 +123,6 @@ export default function SearchSection({
     });
   };
 
-  // 前面に表示するよく使う4項目だけ
   const primaryFilters = [
     {
       label: "楽単（☆4+）",
@@ -146,7 +150,6 @@ export default function SearchSection({
     },
   ];
 
-  // 細かな評価・抽選条件は詳細検索内へ収納
   const extraFilters = [
     {
       label: "抽選あり",
@@ -170,7 +173,7 @@ export default function SearchSection({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
-      <div className="border-b border-zinc-100 bg-gradient-to-r from-[#8e1728]/[0.05] via-white to-white px-5 py-5 sm:px-7">
+      <div className="border-b border-zinc-100 bg-linear-to-r from-[#8e1728]/5 via-white to-white px-5 py-5 sm:px-7">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="text-xs font-bold tracking-wider text-[#8e1728]">
@@ -203,7 +206,7 @@ export default function SearchSection({
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="授業名・先生の名前・タグで検索（例：線形代数、過去問あり...）"
+              placeholder="授業名・先生の名前・タグで検索（例：線形代数、一気見OK、教科書不要...）"
               aria-label="キーワード検索"
               className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/70 pr-4 pl-11 text-sm text-zinc-900 placeholder-zinc-400 transition-all focus:border-[#8e1728]/50 focus:bg-white focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
             />
@@ -217,14 +220,14 @@ export default function SearchSection({
           </Button>
         </div>
 
-        {/* 学部・科目群 */}
+        {/* 学部（GEC含む）・学期／クォーター */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label
               htmlFor="department-select"
               className="mb-1.5 block text-xs font-semibold text-zinc-500"
             >
-              学部
+              学部・設置箇所（GEC含む）
             </label>
             <select
               id="department-select"
@@ -232,37 +235,50 @@ export default function SearchSection({
               onChange={(e) => setFaculty(e.target.value)}
               className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
             >
-              <option value="すべて">すべての学部</option>
+              <option value="すべて">すべての学部・GEC</option>
+              <option value="オープン科目">オープン科目（GEC）</option>
               <option value="政治経済学部">政治経済学部</option>
               <option value="法学部">法学部</option>
+              <option value="文化構想学部">文化構想学部</option>
+              <option value="文学部">文学部</option>
+              <option value="教育学部">教育学部</option>
               <option value="商学部">商学部</option>
               <option value="基幹理工学部">基幹理工学部</option>
               <option value="創造理工学部">創造理工学部</option>
               <option value="先進理工学部">先進理工学部</option>
+              <option value="社会科学部">社会科学部</option>
+              <option value="人間科学部">人間科学部</option>
+              <option value="スポーツ科学部">スポーツ科学部</option>
+              <option value="国際教養学部">国際教養学部</option>
             </select>
           </div>
 
           <div>
             <label
-              htmlFor="category-select"
+              htmlFor="semester-select"
               className="mb-1.5 block text-xs font-semibold text-zinc-500"
             >
-              科目群
+              学期・クォーター
             </label>
             <select
-              id="category-select"
+              id="semester-select"
+              value={semester}
+              onChange={(e) => setSemester(e.target.value)}
               className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
             >
-              <option>すべての科目群</option>
-              <option>基礎科目</option>
-              <option>専門必修科目</option>
-              <option>専門選択科目</option>
-              <option>一般教養</option>
+              <option value="すべて">すべての学期・クォーター</option>
+              <option value="春学期">春学期</option>
+              <option value="秋学期">秋学期</option>
+              <option value="春クォーター">春クォーター（春Q）</option>
+              <option value="夏クォーター">夏クォーター（夏Q）</option>
+              <option value="秋クォーター">秋クォーター（秋Q）</option>
+              <option value="冬クォーター">冬クォーター（冬Q）</option>
+              <option value="通年">通年</option>
             </select>
           </div>
         </div>
 
-        {/* 前面クイックフィルター（4つに厳選して見やすく） */}
+        {/* 前面クイックフィルター（4つに厳選） */}
         <div className="flex flex-wrap items-center gap-2">
           {primaryFilters.map((item) => {
             const Icon = item.icon;
@@ -285,7 +301,7 @@ export default function SearchSection({
           })}
         </div>
 
-        {/* 詳細検索で選んだタグがあれば選択中チップだけ表示 */}
+        {/* 詳細検索で選んだタグチップ */}
         {selectedTags.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[#fdf2f4]/70 px-3 py-2">
             <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#8e1728]">
@@ -306,12 +322,12 @@ export default function SearchSection({
           </div>
         )}
 
-        {/* 詳細検索（タグ・追加条件・曜日時限・キャンパス） */}
+        {/* 詳細検索 */}
         <details className="group rounded-xl border border-zinc-200/80 bg-zinc-50/50">
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-bold text-zinc-700 transition-colors hover:text-zinc-900 [&::-webkit-details-marker]:hidden">
             <span className="flex flex-wrap items-center gap-2">
               <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-500" />
-              <span>詳細検索（特徴タグ・曜日・時限・キャンパス）</span>
+              <span>詳細検索（特徴タグ・倍率・教科書・曜日時限）</span>
               {detailActiveCount > 0 && (
                 <Badge className="h-5 rounded-full bg-[#8e1728] px-2 text-[11px] font-bold text-white">
                   {detailActiveCount}件設定中

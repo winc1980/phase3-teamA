@@ -207,3 +207,34 @@ export async function toggleFavorite(
 
   return { ok: true, favorited };
 }
+
+export async function updateFavoriteMemo(courseId: number, memo: string) {
+  const session = await auth();
+  const email = session?.user?.email;
+  if (!email) {
+    return { ok: false as const, error: "ログインが必要です。" };
+  }
+
+  const db = getDb();
+  const [dbUser] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+
+  if (!dbUser) {
+    return { ok: false as const, error: "ユーザー情報が見つかりません。" };
+  }
+
+  const trimmed = memo.trim().slice(0, 120);
+
+  await db
+    .update(favorites)
+    .set({ memo: trimmed || null })
+    .where(
+      and(eq(favorites.userId, dbUser.id), eq(favorites.courseId, courseId)),
+    );
+
+  revalidatePath("/mypage");
+  return { ok: true as const, memo: trimmed };
+}

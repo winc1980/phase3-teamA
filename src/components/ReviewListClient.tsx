@@ -1,5 +1,12 @@
 "use client";
 
+
+
+import { toggleReviewHelpful } from "@/app/actions/interactions";
+import { Crowns } from "@/components/crowns";
+import { Hearts } from "@/components/hearts";
+import { ReportButton } from "@/components/ReportButton";
+import { Stars } from "@/components/stars";
 import {
   ArrowUpDown,
   MessageSquareText,
@@ -9,15 +16,13 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { toggleReviewHelpful } from "@/app/actions/interactions";
-import { Hearts } from "@/components/hearts";
-import { ReportButton } from "@/components/ReportButton";
-import { Stars } from "@/components/stars";
+
 
 export type DetailReviewItem = {
   id: number;
   easy: number;
   interesting: number;
+  gradeScore?: number;
   tags: string[];
   text: string;
   helpful: number;
@@ -203,6 +208,13 @@ export default function ReviewListClient({
                     {review.interesting.toFixed(1)}
                   </span>
                 </div>
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1 text-xs">
+                <span className="font-semibold text-emerald-700">成績</span>
+                <Crowns rating={review.gradeScore ?? 3} size={13} />
+                <span className="font-bold text-zinc-900 tabular-nums">
+                  {(review.gradeScore ?? 3).toFixed(1)}
+                  </span>
+                  </div>
               </div>
 
               {/* タグ */}

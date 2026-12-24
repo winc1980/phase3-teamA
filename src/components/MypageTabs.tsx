@@ -2,19 +2,27 @@
 
 import {
   Bookmark,
-  BookOpenCheck,
-  ChevronRight,
+  Check,
   Clock,
-  GraduationCap,
-  LogIn,
+  ExternalLink,
   MessageSquareText,
+  Pencil,
+  Save,
+  StickyNote,
   ThumbsUp,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { updateFavoriteMemo } from "@/app/actions/interactions";
+import { deleteReview, updateReview } from "@/app/actions/review";
+import { Crowns } from "@/components/crowns";
 import { Hearts } from "@/components/hearts";
-import PopupButton from "@/components/PopupButton";
+import { type ReviewInput, ReviewModal } from "@/components/ReviewModal";
+import { SemesterBadge } from "@/components/SemesterBadge";
 import { Stars } from "@/components/stars";
 import { Badge } from "@/components/ui/badge";
 
@@ -28,9 +36,10 @@ export type MyReviewItem = {
   teacher: string;
   easy: number;
   interesting: number;
+  gradeScore: number;
   text: string;
-  tags: string[];
-  helpful: number;
+  tags: string[] | null;
+  helpful: number | null;
   createdAt: string;
 };
 
@@ -38,9 +47,11 @@ export type FavoriteCourseItem = {
   id: number;
   name: string;
   faculty: string;
+  semester?: string | null;
   day: string;
   period: number;
-  teacher?: string;
+  teacher: string;
+  memo: string;
 };
 
 type MypageTabsProps = {
@@ -49,336 +60,384 @@ type MypageTabsProps = {
   favoriteCourses: FavoriteCourseItem[];
 };
 
+const QUICK_MEMO_CHIPS = [
+  "1次登録で出す",
+  "2次登録の候補",
+  "落ちたら第2希望",
+  "空きコマ調整用",
+];
+
+function FavoriteMemoCard({ course }: { course: FavoriteCourseItem }) {
+  const [memo, setMemo] = useState(course.memo);
+  const [savedMemo, setSavedMemo] = useState(course.memo);
+  const [isPending, startTransition] = useTransition();
+
+  const isDirty = memo.trim() !== savedMemo.trim();
+
+  const handleSave = () => {
+    startTransition(async () => {
+      const res = await updateFavoriteMemo(course.id, memo);
+      if (res.ok) {
+        setSavedMemo(res.memo);
+        setMemo(res.memo);
+        toast.success("登録メモを保存しました");
+      } else {
+        toast.error(res.error);
+      }
+    });
+  };
+
+  return (
+    <li className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition hover:border-[#8e1728]/35">
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-500">
+          <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
+            {course.faculty}
+          </span>
+          <SemesterBadge semester={course.semester} />
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5 text-zinc-400" />
+            {course.day}曜{course.period}限
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <UserRound className="h-3.5 w-3.5 text-zinc-400" />
+            {course.teacher}
+          </span>
+        </div>
+        <Link
+          href={`/class-detail/${course.id}`}
+          className="inline-flex items-center gap-1.5 text-base font-bold text-zinc-900 transition hover:text-[#8e1728]"
+        >
+          <span>{course.name}</span>
+          <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
+        </Link>
+      </div>
+
+      {/* 履修登録用1行メモ */}
+      <div className="mt-4 space-y-2 rounded-xl border border-zinc-200/70 bg-zinc-50/70 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-600">
+            <StickyNote className="h-3.5 w-3.5 text-[#8e1728]" />
+            履修登録メモ（自分だけが見られます）
+          </span>
+          <div className="flex flex-wrap gap-1">
+            {QUICK_MEMO_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setMemo(chip)}
+                className="cursor-pointer rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-zinc-600 transition hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="text"
+            maxLength={120}
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            placeholder="例：1次で出す／落ちたら火2の〇〇に変更"
+            className="h-9 flex-1 rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-800 placeholder-zinc-400 focus:border-[#8e1728]/50 focus:ring-2 focus:ring-[#8e1728]/10 focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={isPending || !isDirty}
+            onClick={handleSave}
+            className={`inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-3.5 text-xs font-bold transition ${
+              isDirty
+                ? "bg-[#8e1728] text-white shadow-2xs hover:bg-[#731220]"
+                : "border border-zinc-200 bg-white text-zinc-400"
+            } disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            {isDirty ? (
+              <>
+                <Save className="h-3.5 w-3.5" />
+                {isPending ? "保存中..." : "メモを保存"}
+              </>
+            ) : (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                保存済み
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export default function MypageTabs({
   isLoggedIn,
   myReviews,
   favoriteCourses,
 }: MypageTabsProps) {
-  const [activeTab, setActiveTab] = useState<
-    "reviews" | "favorites" | "moodle"
-  >("reviews");
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"reviews" | "favorites">(
+    "reviews",
+  );
+  const [editingReview, setEditingReview] = useState<MyReviewItem | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  const tabs = [
-    {
-      id: "reviews" as const,
-      label: "投稿した口コミ",
-      count: myReviews.length,
-      icon: MessageSquareText,
-    },
-    {
-      id: "favorites" as const,
-      label: "お気に入り授業",
-      count: favoriteCourses.length,
-      icon: Bookmark,
-    },
-    {
-      id: "moodle" as const,
-      label: "履修済み講義",
-      count: null,
-      icon: BookOpenCheck,
-    },
-  ];
+  const handleUpdateReview = (input: ReviewInput) => {
+    if (!editingReview) return;
+    startTransition(async () => {
+      try {
+        await updateReview(editingReview.reviewId, input);
+        toast.success("口コミを更新しました");
+        setEditingReview(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "口コミの更新に失敗しました",
+        );
+      }
+    });
+  };
+
+  const handleDeleteReview = (reviewId: number) => {
+    startTransition(async () => {
+      try {
+        await deleteReview(reviewId);
+        toast.success("口コミを削除しました");
+        setConfirmDeleteId(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "口コミの削除に失敗しました",
+        );
+      }
+    });
+  };
+
+  if (!isLoggedIn) {
+    return (
+      <div className="rounded-2xl border border-zinc-200/80 bg-white px-6 py-12 text-center shadow-xs">
+        <p className="text-sm font-bold text-zinc-800">
+          ログインすると、投稿した口コミの編集・削除やお気に入りメモが利用できます
+        </p>
+        <p className="mt-1 text-xs text-zinc-500">
+          上部の「早稲田メールでログイン」からサインインしてください。
+        </p>
+      </div>
+    );
+  }
 
   return (
     <section className="space-y-4">
-      {/* タブバー */}
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-zinc-200/80 bg-zinc-100/90 p-1">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-pressed={isActive}
-              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition-all sm:text-sm ${
-                isActive
-                  ? "bg-white text-[#8e1728] shadow-xs ring-1 ring-zinc-200/80"
-                  : "text-zinc-500 hover:text-zinc-900"
-              }`}
-            >
-              <Icon
-                className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${
-                  isActive ? "text-[#8e1728]" : "text-zinc-400"
-                }`}
-              />
-              <span className="truncate">{tab.label}</span>
-              {tab.count !== null && (
-                <span
-                  className={`hidden rounded-full px-1.5 py-0.5 text-[11px] tabular-nums sm:inline-block ${
-                    isActive
-                      ? "bg-[#fdf2f4] text-[#8e1728]"
-                      : "bg-zinc-200/70 text-zinc-500"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* タブ切り替え */}
+      <div className="flex gap-2 rounded-2xl border border-zinc-200/80 bg-white p-1.5 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab("reviews")}
+          className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+            activeTab === "reviews"
+              ? "bg-[#8e1728] text-white shadow-2xs"
+              : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+          }`}
+        >
+          <MessageSquareText className="h-4 w-4" />
+          投稿した口コミ（{myReviews.length}）
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("favorites")}
+          className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+            activeTab === "favorites"
+              ? "bg-[#8e1728] text-white shadow-2xs"
+              : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+          }`}
+        >
+          <Bookmark className="h-4 w-4" />
+          お気に入り・登録メモ（{favoriteCourses.length}）
+        </button>
       </div>
 
-      {/* タブ1：投稿した口コミ一覧 */}
-      {activeTab === "reviews" && (
-        <div className="space-y-3.5">
-          {!isLoggedIn ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white px-6 py-14 text-center shadow-xs">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
-                <LogIn className="h-6 w-6" />
-              </div>
-              <p className="mt-4 text-sm font-bold text-zinc-900">
-                ログインすると自分の口コミを確認できます
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">
-                早稲田メール（@waseda.jp）でログインしてください。
-              </p>
-              <Link
-                href="/login"
-                className="mt-5 rounded-full bg-[#8e1728] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#731220]"
-              >
-                早稲田メールでログイン
-              </Link>
-            </div>
-          ) : myReviews.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white px-6 py-14 text-center shadow-xs">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
-                <MessageSquareText className="h-6 w-6" />
-              </div>
-              <p className="mt-4 text-sm font-bold text-zinc-900">
-                まだ投稿した口コミがありません
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">
-                履修した授業のレビューを投稿すると、ここに一覧表示されます。
-              </p>
-              <Link
-                href="/"
-                className="mt-5 rounded-full bg-[#8e1728] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#731220]"
-              >
-                授業を探して口コミを書く
-              </Link>
-            </div>
-          ) : (
-            <ul className="grid grid-cols-1 gap-3.5">
-              {myReviews.map((review) => (
+      {/* 投稿した口コミ一覧 */}
+      {activeTab === "reviews" ? (
+        myReviews.length === 0 ? (
+          <div className="rounded-2xl border border-zinc-200/80 bg-white px-6 py-12 text-center shadow-xs">
+            <p className="text-sm font-bold text-zinc-800">
+              まだ投稿した口コミはありません
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">
+              履修した授業の詳細ページから最初の口コミを投稿してみましょう。
+            </p>
+            <Link
+              href="/"
+              className="mt-4 inline-flex rounded-full bg-[#8e1728] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#731220]"
+            >
+              授業を探す
+            </Link>
+          </div>
+        ) : (
+          <ul className="space-y-3.5">
+            {myReviews.map((review) => {
+              const tags = review.tags ?? [];
+              const isConfirming = confirmDeleteId === review.reviewId;
+
+              return (
                 <li
                   key={review.reviewId}
-                  className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs transition-all hover:border-[#8e1728]/40 hover:shadow-md"
+                  className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs"
                 >
-                  <Link
-                    href={`/class-detail/${review.courseId}`}
-                    className="group block p-5"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
-                          <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
-                            {review.faculty}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 text-zinc-400" />
-                            {review.day}曜{review.period}限
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <UserRound className="h-3.5 w-3.5 text-zinc-400" />
-                            {review.teacher}
-                          </span>
-                        </div>
-
-                        <h3 className="text-base font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728] sm:text-lg">
-                          {review.courseName}
-                        </h3>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-500">
+                        <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
+                          {review.faculty}
+                        </span>
+                        <span>
+                          {review.day}曜{review.period}限
+                        </span>
+                        <span>{review.teacher}</span>
+                        <span className="text-zinc-400">
+                          投稿日: {review.createdAt}
+                        </span>
                       </div>
-
-                      <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white">
-                        <ChevronRight className="h-4 w-4" />
-                      </span>
+                      <Link
+                        href={`/class-detail/${review.courseId}`}
+                        className="inline-flex items-center gap-1.5 text-base font-bold text-zinc-900 transition hover:text-[#8e1728]"
+                      >
+                        <span>{review.courseName}</span>
+                        <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
+                      </Link>
                     </div>
 
-                    {/* 自分がつけた評価スコア */}
-                    <div className="mt-3 flex flex-wrap items-center gap-2.5 text-sm">
-                      <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
-                        <span className="text-[11px] font-semibold text-amber-700">
-                          楽単
-                        </span>
-                        <Stars rating={review.easy} />
-                        <span className="font-bold text-zinc-900 tabular-nums">
-                          {review.easy.toFixed(1)}
-                        </span>
-                      </div>
-                      <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
-                        <span className="text-[11px] font-semibold text-rose-700">
-                          面白さ
-                        </span>
-                        <Hearts rating={review.interesting} />
-                        <span className="font-bold text-zinc-900 tabular-nums">
-                          {review.interesting.toFixed(1)}
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-1 text-xs text-zinc-400 tabular-nums">
-                        <ThumbsUp className="h-3.5 w-3.5" />
-                        {review.helpful}
-                      </span>
-                      <span className="text-xs text-zinc-400 tabular-nums">
-                        {review.createdAt}
-                      </span>
-                    </div>
-
-                    {/* タグ */}
-                    {review.tags.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {review.tags.map((tag) => (
-                          <Badge
-                            key={tag}
-                            variant="secondary"
-                            className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
+                    {/* 編集・削除アクション */}
+                    <div className="flex items-center gap-1.5">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleDeleteReview(review.reviewId)}
+                            className="cursor-pointer rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
                           >
-                            #{tag}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* 自分の口コミ本文 */}
-                    <p className="mt-3.5 line-clamp-3 whitespace-pre-wrap rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
-                      {review.text}
-                    </p>
-                  </Link>
-
-                  {/* カード下部アクションバー */}
-                  <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/60 px-5 py-2.5">
-                    <span className="text-[11px] text-zinc-400">
-                      投稿の管理
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <PopupButton
-                        label="編集"
-                        className1="cursor-pointer rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs font-bold text-zinc-700 transition hover:bg-zinc-100"
-                        className2="absolute top-0 w-full bg-zinc-100 px-3 py-2 text-sm font-bold text-zinc-900"
-                        className3="rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-800 hover:border-zinc-400"
-                        title="投稿の編集"
-                      >
-                        <div className="space-y-1 text-sm text-zinc-600">
-                          <p>
-                            「編集」ボタンをクリックすると、この投稿のデータを編集することができます。
-                          </p>
-                        </div>
-                      </PopupButton>
-
-                      <PopupButton
-                        label="削除"
-                        className1="cursor-pointer rounded-lg border border-[#8e1728]/20 bg-[#fdf2f4] px-3 py-1 text-xs font-bold text-[#8e1728] transition hover:bg-[#8e1728] hover:text-white"
-                        className2="absolute top-0 w-full bg-[#8e1728] px-3 py-2 text-sm font-bold text-white"
-                        className3="rounded-lg bg-[#8e1728] px-3 py-1 text-xs font-bold text-white hover:bg-[#731220]"
-                        title="投稿の削除"
-                      >
-                        <div className="space-y-1 text-sm text-zinc-600">
-                          <p>
-                            「削除」ボタンをクリックすると、この投稿のデータは削除されます。
-                          </p>
-                          <p className="font-semibold text-[#8e1728]">
-                            一度削除すると元には戻せません。
-                          </p>
-                        </div>
-                      </PopupButton>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* タブ2：お気に入り授業一覧 */}
-      {activeTab === "favorites" && (
-        <div className="space-y-3.5">
-          {favoriteCourses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white px-6 py-14 text-center shadow-xs">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
-                <Bookmark className="h-6 w-6" />
-              </div>
-              <p className="mt-4 text-sm font-bold text-zinc-900">
-                お気に入り登録した授業がありません
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">
-                気になる授業の詳細ページから保存しておくと、履修登録前にすぐ見返せます。
-              </p>
-              <Link
-                href="/"
-                className="mt-5 rounded-full bg-[#8e1728] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#731220]"
-              >
-                授業を探す
-              </Link>
-            </div>
-          ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {favoriteCourses.map((course) => (
-                <li key={course.id}>
-                  <Link
-                    href={`/class-detail/${course.id}`}
-                    className="group flex h-full items-center justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
-                  >
-                    <div className="min-w-0 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          variant="secondary"
-                          className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700"
-                        >
-                          {course.faculty}
-                        </Badge>
-                        <Badge
-                          variant="secondary"
-                          className="rounded-md bg-[#fdf2f4] px-2 py-0.5 text-[11px] font-semibold text-[#8e1728]"
-                        >
-                          <Clock className="mr-1 h-3 w-3" />
-                          {course.day}曜{course.period}限
-                        </Badge>
-                      </div>
-
-                      <h3 className="truncate text-base font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
-                        {course.name}
-                      </h3>
-
-                      {course.teacher && (
-                        <p className="inline-flex items-center gap-1 text-xs text-zinc-500">
-                          <UserRound className="h-3.5 w-3.5 text-zinc-400" />
-                          {course.teacher}
-                        </p>
+                            {isPending ? "削除中..." : "本当に削除"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
+                          >
+                            やめる
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setEditingReview(review)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-zinc-700 transition hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            編集
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(review.reviewId)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-zinc-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            削除
+                          </button>
+                        </>
                       )}
                     </div>
+                  </div>
 
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white">
-                      <ChevronRight className="h-4 w-4" />
+                  {/* 3軸スコア並列表示 */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1 font-bold text-amber-800">
+                      楽単 <Stars rating={review.easy} size={13} />
+                      {review.easy}.0
                     </span>
-                  </Link>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1 font-bold text-rose-800">
+                      面白さ <Hearts rating={review.interesting} size={13} />
+                      {review.interesting}.0
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800">
+                      成績 <Crowns rating={review.gradeScore} size={13} />
+                      {review.gradeScore}.0
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-zinc-500 tabular-nums">
+                      <ThumbsUp className="h-3.5 w-3.5 text-zinc-400" />
+                      参考になった {review.helpful ?? 0}
+                    </span>
+                  </div>
+
+                  {/* タグ */}
+                  {tags.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {tags.map((tag) => (
+                        <Badge
+                          key={tag}
+                          variant="secondary"
+                          className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
+                        >
+                          #{tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* 本文 */}
+                  <p className="mt-3 whitespace-pre-wrap rounded-xl bg-zinc-50 px-3.5 py-3 text-xs leading-relaxed text-zinc-700">
+                    {review.text}
+                  </p>
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+          </ul>
+        )
+      ) : favoriteCourses.length === 0 ? (
+        <div className="rounded-2xl border border-zinc-200/80 bg-white px-6 py-12 text-center shadow-xs">
+          <p className="text-sm font-bold text-zinc-800">
+            お気に入り登録した授業はまだありません
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            授業詳細ページの「お気に入り」を押すと、ここに履修登録メモ付きでまとめられます。
+          </p>
+          <Link
+            href="/"
+            className="mt-4 inline-flex rounded-full bg-[#8e1728] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#731220]"
+          >
+            授業を探す
+          </Link>
         </div>
+      ) : (
+        <ul className="space-y-3.5">
+          {favoriteCourses.map((course) => (
+            <FavoriteMemoCard key={course.id} course={course} />
+          ))}
+        </ul>
       )}
 
-      {/* タブ3：Moodle連携 */}
-      {activeTab === "moodle" && (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center shadow-xs">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
-            <GraduationCap className="h-6 w-6" />
-          </div>
-          <Badge
-            variant="secondary"
-            className="mt-4 rounded-full bg-[#fdf2f4] px-3 py-0.5 text-[11px] font-bold text-[#8e1728]"
-          >
-            Coming Soon
-          </Badge>
-          <p className="mt-2.5 text-base font-bold text-zinc-900">
-            Moodle 履修済み講義の連携機能
-          </p>
-          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-zinc-500">
-            Waseda Moodle の履修履歴を取り込むことで、履修済みの講義を一覧管理したり、そのままスムーズに口コミ投稿できるようになる予定です。
-          </p>
-        </div>
+      {/* 編集用モーダル */}
+      {editingReview && (
+        <ReviewModal
+          key={editingReview.reviewId}
+          open={Boolean(editingReview)}
+          mode="edit"
+          courseTitle={editingReview.courseName}
+          initialValues={{
+            easy: editingReview.easy,
+            interesting: editingReview.interesting,
+            gradeScore: editingReview.gradeScore,
+            tags: editingReview.tags ?? [],
+            text: editingReview.text,
+          }}
+          onClose={() => setEditingReview(null)}
+          onSubmit={handleUpdateReview}
+          submitting={isPending}
+        />
       )}
     </section>
   );

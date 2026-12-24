@@ -1,6 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { Bookmark, LogIn, Mail, MessageSquareText } from "lucide-react";
-import Image from "next/image";
+import { ArrowLeft, LogIn, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { auth } from "@/auth";
@@ -13,20 +12,25 @@ import { courses, favorites, reviews, users } from "@/db/schema";
 
 async function MypageContent() {
   const session = await auth();
-  const user = session?.user;
+  const email = session?.user?.email;
 
+  let isLoggedIn = false;
+  let userName = session?.user?.name ?? "ゲスト";
   let myReviews: MyReviewItem[] = [];
   let favoriteCourses: FavoriteCourseItem[] = [];
 
-  if (user?.email) {
+  if (email) {
+    isLoggedIn = true;
     const db = getDb();
     const [dbUser] = await db
-      .select({ id: users.id })
+      .select({ id: users.id, name: users.name, email: users.email })
       .from(users)
-      .where(eq(users.email, user.email))
+      .where(eq(users.email, email))
       .limit(1);
 
     if (dbUser) {
+      userName = dbUser.name || session?.user?.name || email;
+
       const [reviewRows, favRows] = await Promise.all([
         db
           .select({
@@ -39,6 +43,7 @@ async function MypageContent() {
             teacher: courses.teacher,
             easy: reviews.easy,
             interesting: reviews.interesting,
+            gradeScore: reviews.gradeScore,
             text: reviews.text,
             tags: reviews.tags,
             helpful: reviews.helpful,
@@ -53,9 +58,11 @@ async function MypageContent() {
             id: courses.id,
             name: courses.name,
             faculty: courses.faculty,
+            semester: courses.semester,
             day: courses.day,
             period: courses.period,
             teacher: courses.teacher,
+            memo: favorites.memo,
           })
           .from(favorites)
           .innerJoin(courses, eq(favorites.courseId, courses.id))
@@ -65,95 +72,42 @@ async function MypageContent() {
 
       myReviews = reviewRows.map((row) => ({
         ...row,
-        createdAt: new Intl.DateTimeFormat("ja-JP", {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }).format(row.createdAt),
+        gradeScore: row.gradeScore ?? 3,
+        createdAt: new Date(row.createdAt).toLocaleDateString("ja-JP"),
       }));
 
-      favoriteCourses = favRows;
+      favoriteCourses = favRows.map((row) => ({
+        ...row,
+        memo: row.memo ?? "",
+      }));
     }
   }
 
   return (
     <div className="flex flex-col gap-6">
-      {/* プロフィールカード */}
+      {/* プロフィールヘッダー */}
       <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
-        <div className="bg-gradient-to-r from-[#8e1728]/[0.06] via-white to-white p-5 sm:p-7">
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-4">
-              {user?.image ? (
-                <Image
-                  src={user.image}
-                  alt={user.name ?? "プロフィール写真"}
-                  width={56}
-                  height={56}
-                  referrerPolicy="no-referrer"
-                  className="h-14 w-14 shrink-0 rounded-full border-2 border-white object-cover shadow-xs ring-1 ring-zinc-200"
-                />
-              ) : (
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#8e1728] text-lg font-bold text-white shadow-xs">
-                  {(user?.name ?? user?.email ?? "W").slice(0, 1).toUpperCase()}
-                </div>
-              )}
-
-              <div className="min-w-0">
+        <div className="bg-linear-to-r from-[#8e1728]/6 via-white to-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
+                <UserRound className="h-6 w-6" />
+              </div>
+              <div>
                 <p className="text-[11px] font-bold tracking-wider text-[#8e1728]">
                   MY PAGE
                 </p>
-                {user ? (
-                  <>
-                    <h1 className="truncate text-lg font-bold tracking-tight text-zinc-900 sm:text-xl">
-                      {user.name ?? "早稲田ユーザー"}
-                    </h1>
-                    <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500">
-                      <Mail className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                      {user.email}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <h1 className="text-lg font-bold tracking-tight text-zinc-900 sm:text-xl">
-                      ゲストユーザー
-                    </h1>
-                    <p className="mt-0.5 text-xs text-zinc-500">
-                      早稲田メールでログインすると、口コミやお気に入りを管理できます
-                    </p>
-                  </>
-                )}
+                <h1 className="text-lg font-bold text-zinc-900 sm:text-xl">
+                  {userName}
+                </h1>
+                {email && <p className="text-xs text-zinc-500">{email}</p>}
               </div>
             </div>
 
-            {user ? (
-              <div className="flex items-center gap-2.5 self-start sm:self-center">
-                <div className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2">
-                  <MessageSquareText className="h-4 w-4 text-[#8e1728]" />
-                  <div>
-                    <p className="text-[10px] font-semibold text-zinc-400">
-                      投稿数
-                    </p>
-                    <p className="text-sm leading-none font-bold text-zinc-900 tabular-nums">
-                      {myReviews.length}件
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2">
-                  <Bookmark className="h-4 w-4 text-[#8e1728]" />
-                  <div>
-                    <p className="text-[10px] font-semibold text-zinc-400">
-                      お気に入り
-                    </p>
-                    <p className="text-sm leading-none font-bold text-zinc-900 tabular-nums">
-                      {favoriteCourses.length}件
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ) : (
+            {!isLoggedIn && (
               <Link
                 href="/login"
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-[#8e1728] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220] sm:self-center"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#8e1728] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220]"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 早稲田メールでログイン
@@ -164,7 +118,7 @@ async function MypageContent() {
       </section>
 
       <MypageTabs
-        isLoggedIn={Boolean(user)}
+        isLoggedIn={isLoggedIn}
         myReviews={myReviews}
         favoriteCourses={favoriteCourses}
       />
@@ -174,15 +128,27 @@ async function MypageContent() {
 
 export default function Mypage() {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-6">
-          <div className="h-28 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
-          <div className="h-64 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
-        </div>
-      }
-    >
-      <MypageContent />
-    </Suspense>
+    <div className="flex flex-col gap-6">
+      <div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          トップページに戻る
+        </Link>
+      </div>
+
+      <Suspense
+        fallback={
+          <div className="space-y-4">
+            <div className="h-28 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
+            <div className="h-72 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
+          </div>
+        }
+      >
+        <MypageContent />
+      </Suspense>
+    </div>
   );
 }

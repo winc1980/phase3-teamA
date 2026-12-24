@@ -5,23 +5,36 @@ import {
   Clock,
   MessageSquareText,
   SearchX,
+  Ticket,
   UserRound,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Crowns } from "@/components/crowns";
 import { Hearts } from "@/components/hearts";
 import RankingSection from "@/components/RankingSection";
 import SearchSection, { type SearchFilters } from "@/components/SearchSection";
+import { SemesterBadge } from "@/components/SemesterBadge";
 import { Stars } from "@/components/stars";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { averageEasy, averageInteresting, type Course } from "@/data/dummy";
+import {
+  getLotteryBadgeFromReviews,
+  type LotteryBadge,
+} from "@/data/course-tags";
+import {
+  averageEasy,
+  averageGradeScore,
+  averageInteresting,
+  type Course,
+} from "@/data/dummy";
 
 function buildKeywordFilters(keyword: string): SearchFilters {
   return {
     keyword,
     faculty: "すべて",
+    semester: "すべて",
     minStar3: false,
     minHeart3: false,
     rakutan: false,
@@ -59,6 +72,44 @@ function hasAnyKeywordInReviews(course: Course, keywords: string[]): boolean {
   );
 }
 
+function getCourseSemester(course: Course): string {
+  if ("semester" in course && typeof course.semester === "string") {
+    return course.semester;
+  }
+  return "";
+}
+
+function matchesSemesterFilter(
+  courseSemester: string,
+  filterSemester: string,
+): boolean {
+  if (filterSemester === "すべて") return true;
+  if (!courseSemester) return false;
+
+  const shortMap: Record<string, string[]> = {
+    春学期: ["春学期"],
+    秋学期: ["秋学期"],
+    春クォーター: ["春クォーター", "春Q"],
+    夏クォーター: ["夏クォーター", "夏Q"],
+    秋クォーター: ["秋クォーター", "秋Q"],
+    冬クォーター: ["冬クォーター", "冬Q"],
+    通年: ["通年"],
+  };
+
+  const candidates = shortMap[filterSemester] ?? [filterSemester];
+  return candidates.some((c) => courseSemester.includes(c));
+}
+
+function lotteryBadgeStyle(tone: LotteryBadge["tone"]): string {
+  if (tone === "high") {
+    return "border-rose-200 bg-rose-50 text-rose-700";
+  }
+  if (tone === "low") {
+    return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  }
+  return "border-amber-200 bg-amber-50 text-amber-800";
+}
+
 export default function TopCourseExplorer({
   initialCourses,
   initialKeyword = "",
@@ -75,19 +126,29 @@ export default function TopCourseExplorer({
         const easyAvg = averageEasy(course);
         const interestingAvg = averageInteresting(course);
         const courseTags = getReviewTags(course);
+        const courseSemester = getCourseSemester(course);
 
         const kw = filters.keyword.trim().toLowerCase();
         const matchesKeyword =
           kw === "" ||
           course.name.toLowerCase().includes(kw) ||
           course.teacher.toLowerCase().includes(kw) ||
+          course.faculty.toLowerCase().includes(kw) ||
           courseTags.some((t) => t.toLowerCase().includes(kw)) ||
           course.reviews.some((r) => r.text.toLowerCase().includes(kw));
 
         const matchesFaculty =
           filters.faculty === "すべて" ||
-          filters.faculty.startsWith(course.faculty) ||
-          course.faculty.startsWith(filters.faculty);
+          (filters.faculty === "オープン科目"
+            ? course.faculty.includes("オープン") ||
+              course.faculty.toUpperCase().includes("GEC")
+            : filters.faculty.startsWith(course.faculty) ||
+              course.faculty.startsWith(filters.faculty));
+
+        const matchesSemester = matchesSemesterFilter(
+          courseSemester,
+          filters.semester,
+        );
 
         const matchesStar3 = !filters.minStar3 || easyAvg >= 3;
         const matchesHeart3 = !filters.minHeart3 || interestingAvg >= 3;
@@ -101,7 +162,8 @@ export default function TopCourseExplorer({
           !filters.noExam ||
           hasAnyKeywordInReviews(course, ["テストなし", "レポート中心"]);
         const matchesLottery =
-          !filters.lottery || hasAnyKeywordInReviews(course, ["抽選"]);
+          !filters.lottery ||
+          hasAnyKeywordInReviews(course, ["抽選", "倍率高", "倍率ふつう"]);
 
         const matchesSelectedTags =
           filters.selectedTags.length === 0 ||
@@ -115,6 +177,7 @@ export default function TopCourseExplorer({
         return (
           matchesKeyword &&
           matchesFaculty &&
+          matchesSemester &&
           matchesStar3 &&
           matchesHeart3 &&
           matchesRakutan &&
@@ -184,7 +247,12 @@ export default function TopCourseExplorer({
               {filteredCourses.map((course) => {
                 const easyAvg = averageEasy(course);
                 const interestingAvg = averageInteresting(course);
+                const gradeAvg = averageGradeScore(course);
                 const courseTags = getReviewTags(course).slice(0, 5);
+                const courseSemester = getCourseSemester(course);
+                const lotteryBadge = getLotteryBadgeFromReviews(
+                  course.reviews as Array<{ tags?: string[] | null }>,
+                );
 
                 return (
                   <li key={course.id}>
@@ -194,10 +262,19 @@ export default function TopCourseExplorer({
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-500">
                             <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
                               {course.faculty}
                             </span>
+                            <SemesterBadge semester={courseSemester} />
+                            {lotteryBadge && (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${lotteryBadgeStyle(lotteryBadge.tone)}`}
+                              >
+                                <Ticket className="h-3 w-3" />
+                                {lotteryBadge.label}
+                              </span>
+                            )}
                             <span className="inline-flex items-center gap-1">
                               <Clock className="h-3.5 w-3.5 text-zinc-400" />
                               {course.day}曜{course.period}限
@@ -218,14 +295,15 @@ export default function TopCourseExplorer({
                         </span>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                      {/* 3軸スコア並列表示 */}
+                      <div className="mt-3 flex flex-wrap items-center gap-2.5 text-sm">
                         {course.reviews.length > 0 ? (
                           <>
                             <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
                               <span className="text-[11px] font-semibold text-amber-700">
                                 楽単
                               </span>
-                              <Stars rating={easyAvg} />
+                              <Stars rating={easyAvg} size={14} />
                               <span className="font-bold text-zinc-900 tabular-nums">
                                 {easyAvg.toFixed(1)}
                               </span>
@@ -234,14 +312,23 @@ export default function TopCourseExplorer({
                               <span className="text-[11px] font-semibold text-rose-700">
                                 面白さ
                               </span>
-                              <Hearts rating={interestingAvg} />
+                              <Hearts rating={interestingAvg} size={14} />
                               <span className="font-bold text-zinc-900 tabular-nums">
                                 {interestingAvg.toFixed(1)}
                               </span>
                             </div>
+                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1">
+                              <span className="text-[11px] font-semibold text-emerald-700">
+                                成績
+                              </span>
+                              <Crowns rating={gradeAvg} size={14} />
+                              <span className="font-bold text-zinc-900 tabular-nums">
+                                {gradeAvg.toFixed(1)}
+                              </span>
+                            </div>
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
                               <MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
-                              {course.reviews.length}件の口コミ
+                              {course.reviews.length}件
                             </span>
                           </>
                         ) : (
