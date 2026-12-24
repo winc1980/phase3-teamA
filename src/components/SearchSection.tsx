@@ -498,6 +498,25 @@ export default function SearchSection({
                 </p>
               </div>
             </div>
+
+            {/* 詳細検索パネル下部のアクションバー */}
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-4">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-xs font-bold text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                条件をクリア
+              </button>
+              <Button
+                type="submit"
+                className="h-10 rounded-xl px-5 text-xs font-bold shadow-xs"
+              >
+                <Search className="mr-1.5 h-3.5 w-3.5" />
+                この条件で検索する
+              </Button>
+            </div>
           </div>
         </details>
 

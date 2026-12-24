@@ -1,9 +1,12 @@
 import { desc, eq } from "drizzle-orm";
 import {
   ArrowLeft,
+  Bookmark,
   CheckCircle2,
   ChevronRight,
   LogIn,
+  MessageSquareText,
+  ThumbsUp,
   UserRound,
   Users,
 } from "lucide-react";
@@ -32,6 +35,7 @@ async function MypageContent() {
   let myReviews: MyReviewItem[] = [];
   let favoriteCourses: FavoriteCourseItem[] = [];
   let myCircles: CircleWithProgress[] = [];
+  let totalHelpful = 0;
 
   if (email) {
     isLoggedIn = true;
@@ -97,6 +101,8 @@ async function MypageContent() {
         createdAt: new Date(row.createdAt).toLocaleDateString("ja-JP"),
       }));
 
+      totalHelpful = myReviews.reduce((sum, r) => sum + (r.helpful ?? 0), 0);
+
       favoriteCourses = favRows.map((row) => ({
         ...row,
         memo: row.memo ?? "",
@@ -111,26 +117,69 @@ async function MypageContent() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* プロフィールヘッダー */}
+      {/* プロフィールヘッダー＋ミニ統計 */}
       <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
         <div className="bg-linear-to-r from-[#8e1728]/6 via-white to-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
                 <UserRound className="h-6 w-6" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] font-bold tracking-wider text-[#8e1728]">
                   MY PAGE
                 </p>
-                <h1 className="text-lg font-bold text-zinc-900 sm:text-xl">
+                <h1 className="truncate text-lg font-bold text-zinc-900 sm:text-xl">
                   {userName}
                 </h1>
-                {email && <p className="text-xs text-zinc-500">{email}</p>}
+                {email && (
+                  <p className="truncate text-xs text-zinc-500">{email}</p>
+                )}
               </div>
             </div>
 
-            {!isLoggedIn && (
+            {isLoggedIn ? (
+              <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:gap-2.5">
+                <div className="rounded-xl border border-zinc-200/80 bg-white/90 px-3 py-2.5 text-center shadow-2xs sm:min-w-28 sm:px-4">
+                  <p className="flex items-center justify-center gap-1 whitespace-nowrap text-[10px] font-bold text-zinc-400">
+                    <MessageSquareText className="h-3 w-3 shrink-0 text-[#8e1728]" />
+                    <span>投稿口コミ</span>
+                  </p>
+                  <p className="mt-1 text-lg leading-none font-extrabold text-zinc-900 tabular-nums sm:text-xl">
+                    {myReviews.length}
+                    <span className="ml-0.5 text-[10px] font-semibold text-zinc-400">
+                      件
+                    </span>
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-zinc-200/80 bg-white/90 px-3 py-2.5 text-center shadow-2xs sm:min-w-28 sm:px-4">
+                  <p className="flex items-center justify-center gap-1 whitespace-nowrap text-[10px] font-bold text-zinc-400">
+                    <ThumbsUp className="h-3 w-3 shrink-0 text-amber-500" />
+                    <span>参考になった</span>
+                  </p>
+                  <p className="mt-1 text-lg leading-none font-extrabold text-zinc-900 tabular-nums sm:text-xl">
+                    {totalHelpful}
+                    <span className="ml-0.5 text-[10px] font-semibold text-zinc-400">
+                      件
+                    </span>
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-zinc-200/80 bg-white/90 px-3 py-2.5 text-center shadow-2xs sm:min-w-28 sm:px-4">
+                  <p className="flex items-center justify-center gap-1 whitespace-nowrap text-[10px] font-bold text-zinc-400">
+                    <Bookmark className="h-3 w-3 shrink-0 text-emerald-600" />
+                    <span>お気に入り</span>
+                  </p>
+                  <p className="mt-1 text-lg leading-none font-extrabold text-zinc-900 tabular-nums sm:text-xl">
+                    {favoriteCourses.length}
+                    <span className="ml-0.5 text-[10px] font-semibold text-zinc-400">
+                      件
+                    </span>
+                  </p>
+                </div>
+              </div>
+            ) : (
               <Link
                 href="/login"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#8e1728] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220]"
