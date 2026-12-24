@@ -14,6 +14,7 @@ import {
   Ticket,
   UserRound,
   Users,
+  Info,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -571,9 +572,10 @@ export default async function ClassDetail({
 
           {/* 授業の補足情報（上部ヘッダーと重複しない項目のみ） */}
           <div>
-            <h2 className="mb-3 text-sm font-bold text-zinc-900">
-              授業の補足情報
-            </h2>
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-zinc-900">
+              <Info className="h-4 w-4 text-[#8e1728]" />
+               授業の補足情報
+               </h2>
             <dl className="grid grid-cols-3 gap-2 sm:gap-3">
               {courseSpecs.map((spec) => {
                 const Icon = spec.icon;
