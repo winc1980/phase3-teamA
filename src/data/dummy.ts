@@ -5,6 +5,7 @@ export type Review = {
   interesting: number;
   text: string;
   helpful: number; // 「役に立った」の数
+  gradeScore?: number | null;
 };
 
 export type Course = {
@@ -122,4 +123,13 @@ export function overallScore(course: Course): number {
     (count + standardCount);
 
   return (easy + interesting) / 2;
+}
+
+export function averageGradeScore(course: Course): number {
+  if (course.reviews.length === 0) return 0;
+  const total = course.reviews.reduce(
+    (sum, r) => sum + (typeof r.gradeScore === "number" ? r.gradeScore : 3),
+    0,
+  );
+  return total / course.reviews.length;
 }
