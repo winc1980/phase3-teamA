@@ -10,6 +10,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { auth } from "@/auth";
@@ -28,6 +29,7 @@ import {
 async function MypageContent() {
   const session = await auth();
   const email = session?.user?.email;
+  const userImage = session?.user?.image ?? null;
 
   let isLoggedIn = false;
   let currentUserId: number | null = null;
@@ -115,6 +117,8 @@ async function MypageContent() {
     }
   }
 
+  const userInitial = (userName || email || "W").trim().slice(0, 1).toUpperCase();
+
   return (
     <div className="flex flex-col gap-6">
       {/* プロフィールヘッダー＋ミニ統計 */}
@@ -122,9 +126,27 @@ async function MypageContent() {
         <div className="bg-linear-to-r from-[#8e1728]/6 via-white to-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
-                <UserRound className="h-6 w-6" />
-              </div>
+              {isLoggedIn ? (
+                userImage ? (
+                  <Image
+                    src={userImage}
+                    alt={`${userName}のアイコン`}
+                    width={48}
+                    height={48}
+                    unoptimized
+                    className="h-12 w-12 shrink-0 rounded-full border border-zinc-200/80 object-cover shadow-2xs"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#8e1728] text-base font-bold text-white shadow-2xs">
+                    {userInitial}
+                  </div>
+                )
+              ) : (
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
+                  <UserRound className="h-6 w-6" />
+                </div>
+              )}
+
               <div className="min-w-0">
                 <p className="text-[11px] font-bold tracking-wider text-[#8e1728]">
                   MY PAGE
@@ -259,7 +281,7 @@ async function MypageContent() {
                             </span>
                           ) : (
                             <span className="shrink-0 rounded-full bg-[#fdf2f4] px-2 py-0.5 text-[10px] font-bold text-[#8e1728]">
-                              あと{circle.remainingReviews}件
+                              目標まであと{circle.remainingReviews}件
                             </span>
                           )
                         ) : circle.status === "pending" ? (
@@ -274,11 +296,14 @@ async function MypageContent() {
                       </div>
 
                       <div className="mt-2.5 space-y-1">
-                        <div className="flex items-center justify-between text-[11px] text-zinc-500 tabular-nums">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-zinc-500 tabular-nums">
                           <span>メンバー {circle.memberCount}人</span>
-                          <span className="font-bold text-zinc-800">
-                            {circle.reviewCount} / {circle.targetReviews}件（
-                            {circle.achievementRate}%）
+                          <span>
+                            目標口コミ数：
+                            <strong className="font-bold text-zinc-800">
+                              {circle.reviewCount} / {circle.targetReviews}件
+                            </strong>
+                            （{circle.achievementRate}%）
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80">

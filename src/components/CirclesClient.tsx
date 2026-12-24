@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  Crown,
   Link2,
   LogOut,
   MessageSquareShare,
@@ -77,11 +76,13 @@ export default function CirclesClient({
   const [statusFilter, setStatusFilter] = useState<
     "all" | "approved" | "pending"
   >("all");
+  const [onlyUnjoined, setOnlyUnjoined] = useState(false);
 
   const unreadNotifications = notifications.filter((n) => !n.isRead);
   const myCircleIds = new Set(myCircles.map((c) => c.id));
 
   const filteredDirectory = searchableCircles.filter((circle) => {
+    if (onlyUnjoined && myCircleIds.has(circle.id)) return false;
     if (statusFilter !== "all" && circle.status !== statusFilter) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
@@ -521,7 +522,7 @@ export default function CirclesClient({
                             <button
                               type="button"
                               onClick={() => setConfirmLeaveId(circle.id)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-zinc-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600"
                             >
                               <LogOut className="h-3.5 w-3.5" />
                               脱退
@@ -558,10 +559,13 @@ export default function CirclesClient({
 
                     {/* 招待リンク＆LINE貼付用コピー（承認済みのみ） */}
                     {circle.status === "approved" && (
-                      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200/70 bg-zinc-50/70 p-3">
-                        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-zinc-600">
-                          <Link2 className="h-3.5 w-3.5 shrink-0 text-[#8e1728]" />
-                          <span className="truncate font-mono text-[11px]">
+                      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#fdf2f4] px-2 py-0.5 text-[10px] font-bold text-[#8e1728]">
+                            <Link2 className="h-3 w-3" />
+                            招待リンク
+                          </span>
+                          <span className="truncate font-mono text-xs font-semibold text-zinc-800">
                             /join/{circle.inviteCode}
                           </span>
                         </div>
@@ -659,29 +663,59 @@ export default function CirclesClient({
                     )}
                   </div>
 
-                  {/* メンバー別投稿数ランキング */}
+                  {/* メンバー別投稿数ランキング（順位バッジと役割バッジを明確に分離） */}
                   <div className="bg-zinc-50/40 px-5 py-4 sm:px-6">
-                    <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-zinc-700">
-                      <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                      メンバー別 口コミ投稿数
-                    </p>
-                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-                      {circle.members.map((member, idx) => (
-                        <li
-                          key={member.userId}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-xs"
-                        >
-                          <span className="flex min-w-0 items-center gap-1.5 truncate font-semibold text-zinc-800">
-                            {idx === 0 && member.reviewCount > 0 && (
-                              <Crown className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                            )}
-                            <span className="truncate">{member.name}</span>
-                          </span>
-                          <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 font-bold text-zinc-700 tabular-nums">
-                            {member.reviewCount}件
-                          </span>
-                        </li>
-                      ))}
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <p className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                        <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                        メンバー別 口コミ投稿数ランキング
+                      </p>
+                      <span className="text-[11px] text-zinc-400">
+                        投稿数が多い順
+                      </span>
+                    </div>
+                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {circle.members.map((member, idx) => {
+                        const isMemberLeader =
+                          member.userId === circle.leaderUserId;
+                        const rank = idx + 1;
+
+                        return (
+                          <li
+                            key={member.userId}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-xs"
+                          >
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              {member.reviewCount > 0 && rank <= 3 ? (
+                                <span
+                                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                                    rank === 1
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-zinc-100 text-zinc-600"
+                                  }`}
+                                >
+                                  {rank}位
+                                </span>
+                              ) : (
+                                <span className="w-5 shrink-0 text-center text-[10px] font-semibold text-zinc-400 tabular-nums">
+                                  {rank}
+                                </span>
+                              )}
+                              <span className="truncate font-semibold text-zinc-800">
+                                {member.name}
+                              </span>
+                              {isMemberLeader && (
+                                <span className="shrink-0 rounded bg-zinc-900 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                  代表
+                                </span>
+                              )}
+                            </span>
+                            <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 font-bold text-zinc-700 tabular-nums">
+                              {member.reviewCount}件
+                            </span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 </article>
@@ -703,7 +737,7 @@ export default function CirclesClient({
           </p>
         </div>
 
-        {/* 検索バー＆ステータスフィルタ */}
+        {/* 検索バー＆ステータス・未参加フィルタ */}
         <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-xs">
           <div className="relative min-w-52 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
@@ -717,27 +751,42 @@ export default function CirclesClient({
             />
           </div>
 
-          <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
-            {(
-              [
-                { key: "all", label: "すべて" },
-                { key: "approved", label: "承認済み" },
-                { key: "pending", label: "申請中" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setStatusFilter(opt.key)}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  statusFilter === opt.key
-                    ? "bg-[#8e1728] text-white shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOnlyUnjoined((prev) => !prev)}
+              aria-pressed={onlyUnjoined}
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                onlyUnjoined
+                  ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+              }`}
+            >
+              未参加のみ
+            </button>
+
+            <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
+              {(
+                [
+                  { key: "all", label: "すべて" },
+                  { key: "approved", label: "承認済み" },
+                  { key: "pending", label: "申請中" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.key)}
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    statusFilter === opt.key
+                      ? "bg-[#8e1728] text-white shadow-2xs"
+                      : "text-zinc-600 hover:text-zinc-900"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -754,7 +803,11 @@ export default function CirclesClient({
               return (
                 <li
                   key={circle.id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-xs"
+                  className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 shadow-xs transition ${
+                    joined
+                      ? "border-zinc-200/60 bg-zinc-50/70 opacity-75 hover:opacity-100"
+                      : "border-zinc-200/80 bg-white"
+                  }`}
                 >
                   <div className="flex items-start gap-3">
                     <CircleAvatar
@@ -796,7 +849,7 @@ export default function CirclesClient({
                     </span>
 
                     {joined ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-[11px] font-bold text-zinc-600">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-zinc-200/70 px-3 py-1 text-[11px] font-bold text-zinc-600">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                         参加済み
                       </span>

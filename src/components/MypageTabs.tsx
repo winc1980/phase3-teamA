@@ -13,6 +13,8 @@ import {
   ThumbsUp,
   Trash2,
   UserRound,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -439,15 +441,25 @@ export default function MypageTabs({
                         </Badge>
                       ))}
                       {hiddenTags.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => toggleExpandTags(review.reviewId)}
-                          title={hiddenTags.map((t) => `#${t}`).join(" ")}
-                          className="cursor-pointer rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-500 tabular-nums transition hover:bg-zinc-200 hover:text-zinc-800"
-                        >
-                          {isExpanded ? "折りたたむ" : `+${hiddenTags.length}`}
-                        </button>
-                      )}
+  <button
+    type="button"
+    onClick={() => toggleExpandTags(review.reviewId)}
+    title={hiddenTags.map((t) => `#${t}`).join(" ")}
+    className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-zinc-600 tabular-nums transition hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+  >
+    {isExpanded ? (
+      <>
+        折りたたむ
+        <ChevronUp className="h-3 w-3" />
+      </>
+    ) : (
+      <>
+        +{hiddenTags.length}件
+        <ChevronDown className="h-3 w-3" />
+      </>
+    )}
+  </button>
+)}
                     </div>
                   )}
 
