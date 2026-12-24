@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   Bookmark,
   Check,
   Clock,
@@ -177,9 +178,9 @@ export default function MypageTabs({
   favoriteCourses,
 }: MypageTabsProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"reviews" | "favorites">(
-    "reviews",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "enrolled" | "reviews" | "favorites"
+  >("reviews");
   const [editingReview, setEditingReview] = useState<MyReviewItem | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -219,7 +220,7 @@ export default function MypageTabs({
     return (
       <div className="rounded-2xl border border-zinc-200/80 bg-white px-6 py-12 text-center shadow-xs">
         <p className="text-sm font-bold text-zinc-800">
-          ログインすると、投稿した口コミの編集・削除やお気に入りメモが利用できます
+          ログインすると、履修中の授業や投稿した口コミ・お気に入りメモが利用できます
         </p>
         <p className="mt-1 text-xs text-zinc-500">
           上部の「早稲田メールでログイン」からサインインしてください。
@@ -230,12 +231,12 @@ export default function MypageTabs({
 
   return (
     <section className="space-y-4">
-      {/* タブ切り替え */}
-      <div className="flex gap-2 rounded-2xl border border-zinc-200/80 bg-white p-1.5 shadow-xs">
+ {/* タブ切り替え（3タブ） */}
+      <div className="grid grid-cols-1 gap-1.5 rounded-2xl border border-zinc-200/80 bg-white p-1.5 shadow-xs sm:grid-cols-3">
         <button
           type="button"
           onClick={() => setActiveTab("reviews")}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+          className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
             activeTab === "reviews"
               ? "bg-[#8e1728] text-white shadow-2xs"
               : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
@@ -247,19 +248,52 @@ export default function MypageTabs({
         <button
           type="button"
           onClick={() => setActiveTab("favorites")}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+          className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
             activeTab === "favorites"
               ? "bg-[#8e1728] text-white shadow-2xs"
               : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
           }`}
         >
           <Bookmark className="h-4 w-4" />
-          お気に入り・登録メモ（{favoriteCourses.length}）
+          お気に入り・メモ（{favoriteCourses.length}）
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("enrolled")}
+          className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+            activeTab === "enrolled"
+              ? "bg-[#8e1728] text-white shadow-2xs"
+              : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+          }`}
+        >
+          <BookOpen className="h-4 w-4" />
+          履修中の授業
         </button>
       </div>
 
-      {/* 投稿した口コミ一覧 */}
-      {activeTab === "reviews" ? (
+      {/* タブ中身 */}
+      {activeTab === "enrolled" ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-white px-6 py-12 text-center shadow-xs">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fdf2f4] text-[#8e1728]">
+            <BookOpen className="h-6 w-6" />
+          </div>
+          <span className="mt-3 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-600">
+            Moodle連携 準備中
+          </span>
+          <p className="mt-2 text-sm font-bold text-zinc-900">
+            履修中の授業は Waseda Moodle から取得予定
+          </p>
+          <p className="mt-1 max-w-md text-xs leading-relaxed text-zinc-500">
+            今後、Moodle と連携して現在履修している授業一覧を自動で表示し、そのまま口コミを投稿できるようにする予定です。
+          </p>
+          <Link
+            href="/"
+            className="mt-5 inline-flex rounded-full bg-[#8e1728] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#731220]"
+          >
+            授業一覧から探す
+          </Link>
+        </div>
+      ) : activeTab === "reviews" ? (
         myReviews.length === 0 ? (
           <div className="rounded-2xl border border-zinc-200/80 bg-white px-6 py-12 text-center shadow-xs">
             <p className="text-sm font-bold text-zinc-800">
