@@ -17,6 +17,7 @@ import { Crowns } from "@/components/crowns";
 import { Hearts } from "@/components/hearts";
 import { SemesterBadge } from "@/components/SemesterBadge";
 import { Stars } from "@/components/stars";
+import { TimetableToggleButton } from "@/components/TimetableDrawer";
 import { Badge } from "@/components/ui/badge";
 import {
   getLotteryBadgeFromReviews,
@@ -155,7 +156,9 @@ export default function RankingSection({
     if (a.reviews.length > 0 && b.reviews.length === 0) return -1;
 
     if (rankingType === "easy") {
-      return averageEasy(b) - averageEasy(a) || b.reviews.length - a.reviews.length;
+      return (
+        averageEasy(b) - averageEasy(a) || b.reviews.length - a.reviews.length
+      );
     }
     if (rankingType === "interesting") {
       return (
@@ -266,122 +269,141 @@ export default function RankingSection({
             );
 
             return (
-              <li key={course.id}>
-                <Link
-                  href={`/class-detail/${course.id}`}
-                  className="group flex items-start gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
+              <li
+                key={course.id}
+                className="group relative flex items-start gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
+              >
+                {/* 順位バッジ */}
+                <div
+                  className={`mt-0.5 flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border text-xs font-bold tabular-nums ${getRankBadgeStyle(rank)}`}
                 >
-                  {/* 順位バッジ */}
-                  <div
-                    className={`mt-0.5 flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border text-xs font-bold tabular-nums ${getRankBadgeStyle(rank)}`}
-                  >
-                    {rank <= 3 && <Crown className="mb-0.5 h-3.5 w-3.5" />}
-                    <span>{rank}</span>
-                  </div>
+                  {rank <= 3 && <Crown className="mb-0.5 h-3.5 w-3.5" />}
+                  <span>{rank}</span>
+                </div>
 
-                  {/* カード本体 */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
-                          <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
-                            {course.faculty}
+                {/* カード本体 */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+                        <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
+                          {course.faculty}
+                        </span>
+                        <SemesterBadge semester={courseSemester} />
+                        {lotteryBadge && (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${lotteryBadgeStyle(lotteryBadge.tone)}`}
+                          >
+                            <Ticket className="h-3 w-3" />
+                            {lotteryBadge.label}
                           </span>
-                          <SemesterBadge semester={courseSemester} />
-                          {lotteryBadge && (
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${lotteryBadgeStyle(lotteryBadge.tone)}`}
-                            >
-                              <Ticket className="h-3 w-3" />
-                              {lotteryBadge.label}
-                            </span>
-                          )}
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 text-zinc-400" />
-                            {course.day}曜{course.period}限
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <UserRound className="h-3.5 w-3.5 text-zinc-400" />
-                            {course.teacher}
-                          </span>
-                        </div>
-
-                        <h3 className="text-lg font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
-                          {course.name}
-                        </h3>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                          {course.day}曜{course.period}限
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <UserRound className="h-3.5 w-3.5 text-zinc-400" />
+                          {course.teacher}
+                        </span>
                       </div>
 
-                      <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white">
+                      <h3 className="text-lg font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
+                        <Link
+                          href={`/class-detail/${course.id}`}
+                          className="after:absolute after:inset-0 focus:outline-none"
+                        >
+                          {course.name}
+                        </Link>
+                      </h3>
+                    </div>
+
+                    <div className="relative z-10 flex shrink-0 items-center gap-2">
+                      <TimetableToggleButton
+                        course={{
+                          id: course.id,
+                          name: course.name,
+                          teacher: course.teacher,
+                          faculty: course.faculty,
+                          day: course.day,
+                          period: course.period,
+                          semester: courseSemester || null,
+                        }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white"
+                      >
                         <ChevronRight className="h-4 w-4" />
                       </span>
                     </div>
+                  </div>
 
-                    {/* 3軸スコア並列表示 */}
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                      {course.reviews.length > 0 ? (
-                        <>
-                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
-                            <span className="text-[11px] font-semibold text-amber-700">
-                              楽単
-                            </span>
-                            <Stars rating={easyAvg} size={14} />
-                            <span className="font-bold text-zinc-900 tabular-nums">
-                              {easyAvg.toFixed(1)}
-                            </span>
-                          </div>
-                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
-                            <span className="text-[11px] font-semibold text-rose-700">
-                              面白さ
-                            </span>
-                            <Hearts rating={interestingAvg} size={14} />
-                            <span className="font-bold text-zinc-900 tabular-nums">
-                              {interestingAvg.toFixed(1)}
-                            </span>
-                          </div>
-                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1">
-                            <span className="text-[11px] font-semibold text-emerald-700">
-                              成績
-                            </span>
-                            <Crowns rating={gradeAvg} size={14} />
-                            <span className="font-bold text-zinc-900 tabular-nums">
-                              {gradeAvg.toFixed(1)}
-                            </span>
-                          </div>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
-                            <MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
-                            {course.reviews.length}件の口コミ
+                  {/* 3軸スコア並列表示 */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                    {course.reviews.length > 0 ? (
+                      <>
+                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
+                          <span className="text-[11px] font-semibold text-amber-700">
+                            楽単
                           </span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-zinc-400">
-                          まだ口コミがありません
+                          <Stars rating={easyAvg} size={14} />
+                          <span className="font-bold text-zinc-900 tabular-nums">
+                            {easyAvg.toFixed(1)}
+                          </span>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
+                          <span className="text-[11px] font-semibold text-rose-700">
+                            面白さ
+                          </span>
+                          <Hearts rating={interestingAvg} size={14} />
+                          <span className="font-bold text-zinc-900 tabular-nums">
+                            {interestingAvg.toFixed(1)}
+                          </span>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1">
+                          <span className="text-[11px] font-semibold text-emerald-700">
+                            成績
+                          </span>
+                          <Crowns rating={gradeAvg} size={14} />
+                          <span className="font-bold text-zinc-900 tabular-nums">
+                            {gradeAvg.toFixed(1)}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
+                          <MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
+                          {course.reviews.length}件の口コミ
                         </span>
-                      )}
-                    </div>
-
-                    {/* タグ */}
-                    {courseTags.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {courseTags.map((tag) => (
-                          <Badge
-                            key={tag}
-                            variant="secondary"
-                            className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
-                          >
-                            #{tag}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* 最新口コミ抜粋 */}
-                    {course.reviews.length > 0 && (
-                      <p className="mt-3.5 line-clamp-2 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
-                        “{course.reviews[0].text}”
-                      </p>
+                      </>
+                    ) : (
+                      <span className="text-xs text-zinc-400">
+                        まだ口コミがありません
+                      </span>
                     )}
                   </div>
-                </Link>
+
+                  {/* タグ */}
+                  {courseTags.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {courseTags.map((tag) => (
+                        <Badge
+                          key={tag}
+                          variant="secondary"
+                          className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
+                        >
+                          #{tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* 最新口コミ抜粋 */}
+                  {course.reviews.length > 0 && (
+                    <p className="mt-3.5 line-clamp-2 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
+                      “{course.reviews[0].text}”
+                    </p>
+                  )}
+                </div>
               </li>
             );
           })}

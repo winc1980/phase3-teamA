@@ -305,6 +305,7 @@ export default async function ClassDetail({
     createdAt: formatDate(review.createdAt),
     termLabel: dbCourse.semester ? `2026 ${dbCourse.semester}` : "2026 春学期",
     verified: idx % 2 === 0,
+    takenYear: review.takenYear ?? null,
   }));
 
   return (

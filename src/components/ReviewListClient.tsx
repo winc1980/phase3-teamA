@@ -1,14 +1,8 @@
 "use client";
 
-
-
-import { toggleReviewHelpful } from "@/app/actions/interactions";
-import { Crowns } from "@/components/crowns";
-import { Hearts } from "@/components/hearts";
-import { ReportButton } from "@/components/ReportButton";
-import { Stars } from "@/components/stars";
 import {
   ArrowUpDown,
+  Calendar,
   MessageSquareText,
   ShieldCheck,
   ThumbsUp,
@@ -16,13 +10,18 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-
+import { toggleReviewHelpful } from "@/app/actions/interactions";
+import { Crowns } from "@/components/crowns";
+import { Hearts } from "@/components/hearts";
+import { ReportButton } from "@/components/ReportButton";
+import { Stars } from "@/components/stars";
 
 export type DetailReviewItem = {
   id: number;
   easy: number;
   interesting: number;
   gradeScore?: number;
+  takenYear?: number | null;
   tags: string[];
   text: string;
   helpful: number;
@@ -32,6 +31,15 @@ export type DetailReviewItem = {
 };
 
 type SortKey = "newest" | "helpful" | "easy";
+
+function formatTakenLabel(review: DetailReviewItem): string {
+  if (review.takenYear) {
+    return review.takenYear <= 2023
+      ? "2023年度以前受講"
+      : `${review.takenYear}年度受講`;
+  }
+  return `${review.termLabel} 受講`;
+}
 
 export default function ReviewListClient({
   courseId,
@@ -69,7 +77,6 @@ export default function ReviewListClient({
       const res = await toggleReviewHelpful(reviewId, courseId);
 
       if (!res.ok) {
-        // 失敗したら元の表示に戻す
         setLikedIds((prev) =>
           wasLiked ? [...prev, reviewId] : prev.filter((id) => id !== reviewId),
         );
@@ -78,7 +85,6 @@ export default function ReviewListClient({
         return;
       }
 
-      // サーバーの確定値で同期
       setLikedIds((prev) =>
         res.liked
           ? Array.from(new Set([...prev, reviewId]))
@@ -99,10 +105,13 @@ export default function ReviewListClient({
   const sortedReviews = useMemo(() => {
     return [...reviews].sort((a, b) => {
       if (sortBy === "helpful") {
-        return (helpfulMap[b.id] ?? b.helpful) - (helpfulMap[a.id] ?? a.helpful);
+        return (
+          (helpfulMap[b.id] ?? b.helpful) - (helpfulMap[a.id] ?? a.helpful) ||
+          b.id - a.id
+        );
       }
       if (sortBy === "easy") {
-        return b.easy - a.easy;
+        return b.easy - a.easy || b.id - a.id;
       }
       return b.id - a.id;
     });
@@ -169,8 +178,9 @@ export default function ReviewListClient({
               {/* メタ行 */}
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-bold text-zinc-600">
-                    {review.termLabel} 履修
+                  <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-bold text-zinc-700">
+                    <Calendar className="h-3 w-3 text-zinc-400" />
+                    {formatTakenLabel(review)}
                   </span>
                   {review.verified && (
                     <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
@@ -208,13 +218,15 @@ export default function ReviewListClient({
                     {review.interesting.toFixed(1)}
                   </span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1 text-xs">
-                <span className="font-semibold text-emerald-700">成績</span>
-                <Crowns rating={review.gradeScore ?? 3} size={13} />
-                <span className="font-bold text-zinc-900 tabular-nums">
-                  {(review.gradeScore ?? 3).toFixed(1)}
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1">
+                  <span className="text-[11px] font-semibold text-emerald-700">
+                    成績
                   </span>
-                  </div>
+                  <Crowns rating={review.gradeScore ?? 3} size={14} />
+                  <span className="font-bold text-zinc-900 tabular-nums">
+                    {(review.gradeScore ?? 3).toFixed(1)}
+                  </span>
+                </div>
               </div>
 
               {/* タグ */}

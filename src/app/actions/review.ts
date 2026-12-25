@@ -10,9 +10,12 @@ export type ReviewPayload = {
   easy: number;
   interesting: number;
   gradeScore: number;
+  takenYear?: number;
   tags: string[];
   text: string;
 };
+
+const DEFAULT_TAKEN_YEAR = 2026;
 
 async function requireDbUser() {
   const session = await auth();
@@ -39,6 +42,10 @@ function validateReviewInput(input: ReviewPayload) {
   const easy = Math.round(Number(input.easy));
   const interesting = Math.round(Number(input.interesting));
   const gradeScore = Math.round(Number(input.gradeScore));
+  const takenYear =
+    input.takenYear === undefined
+      ? DEFAULT_TAKEN_YEAR
+      : Math.round(Number(input.takenYear));
   const text = input.text.trim();
   const tags = Array.isArray(input.tags)
     ? Array.from(new Set(input.tags)).slice(0, 20)
@@ -54,6 +61,9 @@ function validateReviewInput(input: ReviewPayload) {
   ) {
     throw new Error("評価スコアは1〜5の範囲で選択してください。");
   }
+  if (Number.isNaN(takenYear) || takenYear < 2000 || takenYear > 2100) {
+    throw new Error("受講年度を正しく選択してください。");
+  }
   if (!text) {
     throw new Error("口コミ本文を入力してください。");
   }
@@ -61,7 +71,7 @@ function validateReviewInput(input: ReviewPayload) {
     throw new Error("口コミ本文は500文字以内で入力してください。");
   }
 
-  return { easy, interesting, gradeScore, tags, text };
+  return { easy, interesting, gradeScore, takenYear, tags, text };
 }
 
 export async function createReview(courseId: number, input: ReviewPayload) {
@@ -86,6 +96,7 @@ export async function createReview(courseId: number, input: ReviewPayload) {
     easy: validated.easy,
     interesting: validated.interesting,
     gradeScore: validated.gradeScore,
+    takenYear: validated.takenYear,
     tags: validated.tags,
     text: validated.text,
   });
@@ -116,6 +127,7 @@ export async function updateReview(reviewId: number, input: ReviewPayload) {
       easy: validated.easy,
       interesting: validated.interesting,
       gradeScore: validated.gradeScore,
+      takenYear: validated.takenYear,
       tags: validated.tags,
       text: validated.text,
     })

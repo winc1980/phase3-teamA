@@ -45,6 +45,7 @@ export const reviews = pgTable("reviews", {
   text: text("text").notNull(),
   helpful: integer("helpful").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  takenYear: integer("taken_year"),
 });
 
 // 「参考になった」の1人1回管理テーブル
