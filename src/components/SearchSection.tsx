@@ -21,10 +21,13 @@ import CourseRequestModal from "@/components/CourseRequestModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TAG_CATEGORIES } from "@/data/course-tags";
-import { getEmptySlots, useTimetable } from "@/lib/timetable-store";
-
-const DAYS = ["月", "火", "水", "木", "金"];
-const PERIODS = [1, 2, 3, 4, 5];
+import {
+  getEmptySlots,
+  ONDEMAND_SLOT_KEY,
+  TIMETABLE_DAYS,
+  TIMETABLE_PERIODS,
+  useTimetable,
+} from "@/lib/timetable-store";
 
 export type SearchFilters = {
   keyword: string;
@@ -94,7 +97,7 @@ export default function SearchSection({
   };
 
   const handleApplyEmptySlots = () => {
-    setSelectedSlots(getEmptySlots(timetableItems));
+    setSelectedSlots([...getEmptySlots(timetableItems), ONDEMAND_SLOT_KEY]);
   };
 
   const handleReset = () => {
@@ -194,6 +197,8 @@ export default function SearchSection({
       icon: Heart,
     },
   ];
+
+  const isOndemandSelected = selectedSlots.includes(ONDEMAND_SLOT_KEY);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
@@ -348,7 +353,7 @@ export default function SearchSection({
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-zinc-50 px-3 py-2">
             <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-bold text-zinc-600">
               <CalendarDays className="h-3 w-3 text-[#8e1728]" />
-              指定コマ（{selectedSlots.length}）:
+              指定枠（{selectedSlots.length}）:
             </span>
             {selectedSlots.slice(0, 8).map((slot) => (
               <button
@@ -357,13 +362,15 @@ export default function SearchSection({
                 onClick={() => toggleSlot(slot)}
                 className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#8e1728]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#8e1728] transition hover:bg-[#fdf2f4]"
               >
-                {slot.replace("-", "")}
+                {slot === ONDEMAND_SLOT_KEY
+                  ? "オンデマンド・時限なし"
+                  : slot.replace("-", "")}
                 <X className="h-2.5 w-2.5" />
               </button>
             ))}
             {selectedSlots.length > 8 && (
               <span className="text-[11px] font-bold text-zinc-400">
-                +{selectedSlots.length - 8}コマ
+                +{selectedSlots.length - 8}枠
               </span>
             )}
             <button
@@ -490,12 +497,12 @@ export default function SearchSection({
               </div>
             </div>
 
-            {/* 曜日時限・キャンパス */}
+            {/* 曜日時限（月〜土・1〜6限＋オンデマンド）・キャンパス */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-zinc-800">
-                    曜日・時限
+                    曜日・時限（土曜・6限・オンデマンド対応）
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -517,24 +524,26 @@ export default function SearchSection({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-3">
-                  <div className="grid grid-cols-6 gap-1.5 text-center text-xs">
+                <div className="space-y-2.5 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-3">
+                  <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
                     <div />
-                    {DAYS.map((day) => (
+                    {TIMETABLE_DAYS.map((day) => (
                       <div
                         key={day}
-                        className="py-1 font-semibold text-zinc-500"
+                        className={`py-1 font-semibold ${
+                          day === "土" ? "text-[#8e1728]/80" : "text-zinc-500"
+                        }`}
                       >
                         {day}
                       </div>
                     ))}
 
-                    {PERIODS.map((period) => (
+                    {TIMETABLE_PERIODS.map((period) => (
                       <div key={period} className="contents">
-                        <div className="flex items-center justify-end pr-2 font-medium text-zinc-400">
+                        <div className="flex items-center justify-end pr-1.5 font-medium text-zinc-400">
                           {period}限
                         </div>
-                        {DAYS.map((day) => {
+                        {TIMETABLE_DAYS.map((day) => {
                           const slotKey = `${day}-${period}`;
                           const isSelected = selectedSlots.includes(slotKey);
                           return (
@@ -544,7 +553,7 @@ export default function SearchSection({
                               onClick={() => toggleSlot(slotKey)}
                               aria-label={`${day}曜${period}限`}
                               aria-pressed={isSelected}
-                              className={`h-8 cursor-pointer rounded-lg text-xs font-bold transition-all active:scale-95 ${
+                              className={`h-8 cursor-pointer rounded-lg text-[11px] font-bold transition-all active:scale-95 ${
                                 isSelected
                                   ? "bg-[#8e1728] text-white shadow-xs"
                                   : "border border-zinc-200/80 bg-white text-zinc-400 hover:border-[#8e1728]/40 hover:text-zinc-700"
@@ -557,6 +566,25 @@ export default function SearchSection({
                       </div>
                     ))}
                   </div>
+
+                  {/* オンデマンド・時限なし選択ボタン */}
+                  <button
+                    type="button"
+                    onClick={() => toggleSlot(ONDEMAND_SLOT_KEY)}
+                    aria-pressed={isOndemandSelected}
+                    className={`flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-bold transition active:scale-[0.99] ${
+                      isOndemandSelected
+                        ? "border-[#8e1728] bg-[#8e1728] text-white shadow-xs"
+                        : "border-zinc-200/80 bg-white text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4]/60 hover:text-[#8e1728]"
+                    }`}
+                  >
+                    <Laptop className="h-3.5 w-3.5" />
+                    <span>
+                      {isOndemandSelected
+                        ? "✓ オンデマンド・その他（時限なし）を選択中"
+                        : "オンデマンド・その他（時限なし）も含める"}
+                    </span>
+                  </button>
                 </div>
               </div>
 
@@ -578,7 +606,7 @@ export default function SearchSection({
                   <option>所沢キャンパス</option>
                 </select>
                 <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
-                  空いているコマを複数選択すると、その時間帯に開講されている授業だけを絞り込めます。
+                  空いているコマ（月〜土・1〜6限）やオンデマンド枠を複数選択すると、その条件に当てはまる授業だけをまとめて絞り込めます。
                 </p>
               </div>
             </div>

@@ -34,6 +34,7 @@ import {
   averageInteresting,
   type Course,
 } from "@/data/dummy";
+import { isGridSlot, ONDEMAND_SLOT_KEY } from "@/lib/timetable-store";
 
 function buildKeywordFilters(keyword: string): SearchFilters {
   return {
@@ -115,6 +116,13 @@ function lotteryBadgeStyle(tone: LotteryBadge["tone"]): string {
   return "border-amber-200 bg-amber-50 text-amber-800";
 }
 
+function formatCourseTimeLabel(day: string, period: number): string {
+  if (isGridSlot(day, period)) {
+    return `${day}曜${period}限`;
+  }
+  return day ? `${day}（時限なし）` : "オンデマンド・無時限";
+}
+
 export default function TopCourseExplorer({
   initialCourses,
   initialKeyword = "",
@@ -132,7 +140,6 @@ export default function TopCourseExplorer({
   const handleSearchFromTimetable = (nextFilters: SearchFilters) => {
     setEmptySlotMode(true);
     setFilters(nextFilters);
-    // SearchSection の表示条件も時間割からの検索条件に同期
     setSearchFormKey((prev) => prev + 1);
   };
 
@@ -178,7 +185,8 @@ export default function TopCourseExplorer({
 
         const matchesOnDemand =
           !filters.onDemand ||
-          hasAnyKeywordInReviews(course, ["フルオンデマンド", "オンデマンド"]);
+          hasAnyKeywordInReviews(course, ["フルオンデマンド", "オンデマンド"]) ||
+          !isGridSlot(course.day, course.period);
         const matchesNoExam =
           !filters.noExam ||
           hasAnyKeywordInReviews(course, ["テストなし", "レポート中心"]);
@@ -190,10 +198,16 @@ export default function TopCourseExplorer({
           filters.selectedTags.length === 0 ||
           filters.selectedTags.every((tag) => courseTags.includes(tag));
 
+        const courseHasGridSlot = isGridSlot(course.day, course.period);
         const courseSlot = `${course.day}-${course.period}`;
+        const matchesOndemandSlot =
+          filters.selectedSlots.includes(ONDEMAND_SLOT_KEY) &&
+          (!courseHasGridSlot ||
+            hasAnyKeywordInReviews(course, ["フルオンデマンド", "オンデマンド"]));
         const matchesSlot =
           filters.selectedSlots.length === 0 ||
-          filters.selectedSlots.includes(courseSlot);
+          (courseHasGridSlot && filters.selectedSlots.includes(courseSlot)) ||
+          matchesOndemandSlot;
 
         return (
           matchesKeyword &&
@@ -244,7 +258,7 @@ export default function TopCourseExplorer({
               {emptySlotMode && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-bold text-[#8e1728]">
                   <Sparkles className="h-3 w-3" />
-                  マイ時間割から絞り込み中（{filters.selectedSlots.length}コマ
+                  マイ時間割から絞り込み中（{filters.selectedSlots.length}枠
                   {filters.faculty !== "すべて" ? `・${filters.faculty}` : ""}
                   {filters.semester !== "すべて" ? `・${filters.semester}` : ""}
                   {filters.rakutan ? "・楽単" : ""}）
@@ -325,7 +339,7 @@ export default function TopCourseExplorer({
                           )}
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5 text-zinc-400" />
-                            {course.day}曜{course.period}限
+                            {formatCourseTimeLabel(course.day, course.period)}
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <UserRound className="h-3.5 w-3.5 text-zinc-400" />
