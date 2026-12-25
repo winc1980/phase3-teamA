@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarDays,
   ChevronDown,
   FileCheck2,
   Flame,
@@ -20,6 +21,7 @@ import CourseRequestModal from "@/components/CourseRequestModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TAG_CATEGORIES } from "@/data/course-tags";
+import { getEmptySlots, useTimetable } from "@/lib/timetable-store";
 
 const DAYS = ["月", "火", "水", "木", "金"];
 const PERIODS = [1, 2, 3, 4, 5];
@@ -41,25 +43,43 @@ export type SearchFilters = {
 
 type SearchSectionProps = {
   initialKeyword?: string;
+  initialFilters?: Partial<SearchFilters>;
   onSearch: (filters: SearchFilters) => void;
+  onOpenTimetable?: () => void;
 };
 
 export default function SearchSection({
   initialKeyword = "",
+  initialFilters,
   onSearch,
+  onOpenTimetable,
 }: SearchSectionProps) {
-  const [keyword, setKeyword] = useState(initialKeyword);
-  const [faculty, setFaculty] = useState("すべて");
-  const [semester, setSemester] = useState("すべて");
-  const [minStar3, setMinStar3] = useState(false);
-  const [minHeart3, setMinHeart3] = useState(false);
-  const [rakutan, setRakutan] = useState(false);
-  const [interesting, setInteresting] = useState(false);
-  const [onDemand, setOnDemand] = useState(false);
-  const [noExam, setNoExam] = useState(false);
-  const [lottery, setLottery] = useState(false);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [selectedSlots, setSelectedSlots] = useState<string[]>([]);
+  const { items: timetableItems, hydrated: timetableHydrated } = useTimetable();
+
+  const [keyword, setKeyword] = useState(
+    initialFilters?.keyword ?? initialKeyword,
+  );
+  const [faculty, setFaculty] = useState(initialFilters?.faculty ?? "すべて");
+  const [semester, setSemester] = useState(
+    initialFilters?.semester ?? "すべて",
+  );
+  const [minStar3, setMinStar3] = useState(initialFilters?.minStar3 ?? false);
+  const [minHeart3, setMinHeart3] = useState(
+    initialFilters?.minHeart3 ?? false,
+  );
+  const [rakutan, setRakutan] = useState(initialFilters?.rakutan ?? false);
+  const [interesting, setInteresting] = useState(
+    initialFilters?.interesting ?? false,
+  );
+  const [onDemand, setOnDemand] = useState(initialFilters?.onDemand ?? false);
+  const [noExam, setNoExam] = useState(initialFilters?.noExam ?? false);
+  const [lottery, setLottery] = useState(initialFilters?.lottery ?? false);
+  const [selectedTags, setSelectedTags] = useState<string[]>(
+    initialFilters?.selectedTags ?? [],
+  );
+  const [selectedSlots, setSelectedSlots] = useState<string[]>(
+    initialFilters?.selectedSlots ?? [],
+  );
 
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
@@ -71,6 +91,10 @@ export default function SearchSection({
     setSelectedSlots((prev) =>
       prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot],
     );
+  };
+
+  const handleApplyEmptySlots = () => {
+    setSelectedSlots(getEmptySlots(timetableItems));
   };
 
   const handleReset = () => {
@@ -174,7 +198,7 @@ export default function SearchSection({
   return (
     <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
       <div className="border-b border-zinc-100 bg-linear-to-r from-[#8e1728]/5 via-white to-white px-5 py-5 sm:px-7">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold tracking-wider text-[#8e1728]">
               COURSE SEARCH
@@ -183,16 +207,34 @@ export default function SearchSection({
               早稲田の授業を、リアルな口コミから探す
             </h1>
           </div>
-          {hasAnyFilter && (
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              条件をリセット
-            </button>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {hasAnyFilter && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                条件をリセット
+              </button>
+            )}
+
+            {/* ファーストビューですぐ見つかるマイ時間割ボタン */}
+            {onOpenTimetable && (
+              <button
+                type="button"
+                onClick={onOpenTimetable}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#8e1728]/30 bg-[#fdf2f4] px-3.5 py-2 text-xs font-bold text-[#8e1728] shadow-2xs transition hover:bg-[#8e1728] hover:text-white active:scale-[0.98]"
+              >
+                <CalendarDays className="h-3.5 w-3.5" />
+                <span>マイ時間割・空きコマ検索</span>
+                <span className="rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-extrabold text-[#8e1728] tabular-nums">
+                  {timetableHydrated ? timetableItems.length : 0}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -300,6 +342,39 @@ export default function SearchSection({
             );
           })}
         </div>
+
+        {/* 選択中の曜日・時限チップ（時間割から選んだコマも可視化） */}
+        {selectedSlots.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-zinc-50 px-3 py-2">
+            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-bold text-zinc-600">
+              <CalendarDays className="h-3 w-3 text-[#8e1728]" />
+              指定コマ（{selectedSlots.length}）:
+            </span>
+            {selectedSlots.slice(0, 8).map((slot) => (
+              <button
+                key={slot}
+                type="button"
+                onClick={() => toggleSlot(slot)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#8e1728]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#8e1728] transition hover:bg-[#fdf2f4]"
+              >
+                {slot.replace("-", "")}
+                <X className="h-2.5 w-2.5" />
+              </button>
+            ))}
+            {selectedSlots.length > 8 && (
+              <span className="text-[11px] font-bold text-zinc-400">
+                +{selectedSlots.length - 8}コマ
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedSlots([])}
+              className="ml-auto cursor-pointer text-[11px] font-semibold text-zinc-400 hover:text-zinc-700"
+            >
+              コマ解除
+            </button>
+          </div>
+        )}
 
         {/* 詳細検索で選んだタグチップ */}
         {selectedTags.length > 0 && (
@@ -418,19 +493,28 @@ export default function SearchSection({
             {/* 曜日時限・キャンパス */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-zinc-800">
                     曜日・時限
                   </span>
-                  {selectedSlots.length > 0 && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setSelectedSlots([])}
-                      className="cursor-pointer text-xs font-medium text-[#8e1728] hover:underline"
+                      onClick={handleApplyEmptySlots}
+                      className="cursor-pointer rounded-md bg-[#fdf2f4] px-2 py-0.5 text-[11px] font-bold text-[#8e1728] transition hover:bg-[#8e1728] hover:text-white"
                     >
-                      選択をクリア
+                      マイ時間割の空きコマを選択
                     </button>
-                  )}
+                    {selectedSlots.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlots([])}
+                        className="cursor-pointer text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:underline"
+                      >
+                        クリア
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-3">

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Calendar,
   ClipboardList,
   Crown,
   Flame,
@@ -20,6 +21,7 @@ export type ReviewInput = {
   easy: number;
   interesting: number;
   gradeScore: number;
+  takenYear?: number;
   tags: string[];
   text: string;
 };
@@ -39,6 +41,14 @@ type SpecSelections = Partial<Record<SpecKey, string>>;
 
 const MAX_TEXT_LENGTH = 500;
 const SCORE_OPTIONS = [1, 2, 3, 4, 5] as const;
+const DEFAULT_TAKEN_YEAR = 2026;
+
+const TAKEN_YEAR_OPTIONS = [
+  { value: 2026, label: "2026年度" },
+  { value: 2025, label: "2025年度" },
+  { value: 2024, label: "2024年度" },
+  { value: 2023, label: "2023年度以前" },
+] as const;
 
 const EASY_LABELS: Record<number, string> = {
   1: "かなり大変",
@@ -88,8 +98,7 @@ function parseInitialTags(tags: string[] = []): {
 
   const extras = tags.filter(
     (t) =>
-      !used.has(t) &&
-      (EXTRA_FEATURE_TAGS as readonly string[]).includes(t),
+      !used.has(t) && (EXTRA_FEATURE_TAGS as readonly string[]).includes(t),
   );
 
   return { specs, extras };
@@ -106,6 +115,9 @@ export function ReviewModal({
 }: ReviewModalProps) {
   const initialParsed = parseInitialTags(initialValues?.tags);
 
+  const [takenYear, setTakenYear] = useState<number>(
+    initialValues?.takenYear ?? DEFAULT_TAKEN_YEAR,
+  );
   const [easy, setEasy] = useState<number>(initialValues?.easy ?? 3);
   const [interesting, setInteresting] = useState<number>(
     initialValues?.interesting ?? 3,
@@ -168,6 +180,7 @@ export function ReviewModal({
       easy,
       interesting,
       gradeScore,
+      takenYear,
       tags: Array.from(new Set([...specTags, ...extraTags])),
       text: text.trim(),
     });
@@ -214,15 +227,43 @@ export function ReviewModal({
           onSubmit={handleSubmit}
           className="flex-1 space-y-6 overflow-y-auto px-5 py-5"
         >
-          {/* STEP 1：3軸の5段階評価 */}
+          {/* STEP 1：受講年度＆3軸の5段階評価 */}
           <div className="space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-4">
             <div className="flex items-center gap-2">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
                 1
               </span>
               <p className="text-xs font-bold text-zinc-900">
-                授業の評価を選ぶ（1〜5）
+                受講年度と授業の評価を選ぶ（1〜5）
               </p>
+            </div>
+
+            {/* 受講年度セレクト */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                <Calendar className="h-3.5 w-3.5 text-[#8e1728]" />
+                受講年度
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {TAKEN_YEAR_OPTIONS.map((opt) => {
+                  const active = takenYear === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setTakenYear(opt.value)}
+                      aria-pressed={active}
+                      className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                        active
+                          ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
+                          : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3">

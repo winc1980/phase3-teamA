@@ -5,6 +5,7 @@ import {
   Clock,
   MessageSquareText,
   SearchX,
+  Sparkles,
   Ticket,
   UserRound,
   X,
@@ -14,9 +15,13 @@ import { useState } from "react";
 import { Crowns } from "@/components/crowns";
 import { Hearts } from "@/components/hearts";
 import RankingSection from "@/components/RankingSection";
+import RegistrationCountdownBar from "@/components/RegistrationCountdownBar";
 import SearchSection, { type SearchFilters } from "@/components/SearchSection";
 import { SemesterBadge } from "@/components/SemesterBadge";
 import { Stars } from "@/components/stars";
+import TimetableDrawer, {
+  TimetableToggleButton,
+} from "@/components/TimetableDrawer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -120,6 +125,22 @@ export default function TopCourseExplorer({
   const [filters, setFilters] = useState<SearchFilters | null>(
     initialKeyword ? buildKeywordFilters(initialKeyword) : null,
   );
+  const [timetableOpen, setTimetableOpen] = useState(false);
+  const [emptySlotMode, setEmptySlotMode] = useState(false);
+  const [searchFormKey, setSearchFormKey] = useState(0);
+
+  const handleSearchFromTimetable = (nextFilters: SearchFilters) => {
+    setEmptySlotMode(true);
+    setFilters(nextFilters);
+    // SearchSection の表示条件も時間割からの検索条件に同期
+    setSearchFormKey((prev) => prev + 1);
+  };
+
+  const handleClearFilters = () => {
+    setEmptySlotMode(false);
+    setFilters(null);
+    setSearchFormKey((prev) => prev + 1);
+  };
 
   const filteredCourses = filters
     ? initialCourses.filter((course) => {
@@ -192,16 +213,25 @@ export default function TopCourseExplorer({
     : [];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
+      {/* 1〜3次科目登録カウントダウン（1行スリムバー） */}
+      <RegistrationCountdownBar />
+
       <SearchSection
+        key={searchFormKey}
         initialKeyword={initialKeyword}
-        onSearch={(newFilters) => setFilters(newFilters)}
+        initialFilters={filters ?? undefined}
+        onOpenTimetable={() => setTimetableOpen(true)}
+        onSearch={(newFilters) => {
+          setEmptySlotMode(false);
+          setFilters(newFilters);
+        }}
       />
 
       {filters ? (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold tracking-tight text-zinc-900">
                 検索結果
               </h2>
@@ -211,10 +241,19 @@ export default function TopCourseExplorer({
               >
                 {filteredCourses.length}件
               </Badge>
+              {emptySlotMode && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-bold text-[#8e1728]">
+                  <Sparkles className="h-3 w-3" />
+                  マイ時間割から絞り込み中（{filters.selectedSlots.length}コマ
+                  {filters.faculty !== "すべて" ? `・${filters.faculty}` : ""}
+                  {filters.semester !== "すべて" ? `・${filters.semester}` : ""}
+                  {filters.rakutan ? "・楽単" : ""}）
+                </span>
+              )}
             </div>
             <button
               type="button"
-              onClick={() => setFilters(null)}
+              onClick={handleClearFilters}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900"
             >
               <X className="h-3.5 w-3.5" />
@@ -231,16 +270,26 @@ export default function TopCourseExplorer({
                 条件に一致する授業が見つかりませんでした
               </p>
               <p className="mt-1 text-xs text-zinc-500">
-                キーワードを変えるか、絞り込み条件を緩めて再度お試しください。
+                コマの選択や学部・絞り込み条件を緩めて再度お試しください。
               </p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setFilters(null)}
-                className="mt-5 rounded-full px-5 text-xs font-bold"
-              >
-                検索条件をクリアして戻る
-              </Button>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setTimetableOpen(true)}
+                  className="rounded-full px-4 text-xs font-bold"
+                >
+                  マイ時間割でコマを選び直す
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleClearFilters}
+                  className="rounded-full px-4 text-xs font-bold"
+                >
+                  条件をクリアして戻る
+                </Button>
+              </div>
             </div>
           ) : (
             <ul className="grid grid-cols-1 gap-3.5">
@@ -255,109 +304,128 @@ export default function TopCourseExplorer({
                 );
 
                 return (
-                  <li key={course.id}>
-                    <Link
-                      href={`/class-detail/${course.id}`}
-                      className="group block rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-500">
-                            <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
-                              {course.faculty}
+                  <li
+                    key={course.id}
+                    className="group relative rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-500">
+                          <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
+                            {course.faculty}
+                          </span>
+                          <SemesterBadge semester={courseSemester} />
+                          {lotteryBadge && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${lotteryBadgeStyle(lotteryBadge.tone)}`}
+                            >
+                              <Ticket className="h-3 w-3" />
+                              {lotteryBadge.label}
                             </span>
-                            <SemesterBadge semester={courseSemester} />
-                            {lotteryBadge && (
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${lotteryBadgeStyle(lotteryBadge.tone)}`}
-                              >
-                                <Ticket className="h-3 w-3" />
-                                {lotteryBadge.label}
-                              </span>
-                            )}
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5 text-zinc-400" />
-                              {course.day}曜{course.period}限
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <UserRound className="h-3.5 w-3.5 text-zinc-400" />
-                              {course.teacher}
-                            </span>
-                          </div>
-
-                          <h3 className="text-lg font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
-                            {course.name}
-                          </h3>
+                          )}
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                            {course.day}曜{course.period}限
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <UserRound className="h-3.5 w-3.5 text-zinc-400" />
+                            {course.teacher}
+                          </span>
                         </div>
 
-                        <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white">
+                        <h3 className="text-lg font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
+                          <Link
+                            href={`/class-detail/${course.id}`}
+                            className="after:absolute after:inset-0 focus:outline-none"
+                          >
+                            {course.name}
+                          </Link>
+                        </h3>
+                      </div>
+
+                      <div className="relative z-10 flex shrink-0 items-center gap-2">
+                        <TimetableToggleButton
+                          course={{
+                            id: course.id,
+                            name: course.name,
+                            teacher: course.teacher,
+                            faculty: course.faculty,
+                            day: course.day,
+                            period: course.period,
+                            semester: courseSemester || null,
+                          }}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white"
+                        >
                           <ChevronRight className="h-4 w-4" />
                         </span>
                       </div>
+                    </div>
 
-                      {/* 3軸スコア並列表示 */}
-                      <div className="mt-3 flex flex-wrap items-center gap-2.5 text-sm">
-                        {course.reviews.length > 0 ? (
-                          <>
-                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
-                              <span className="text-[11px] font-semibold text-amber-700">
-                                楽単
-                              </span>
-                              <Stars rating={easyAvg} size={14} />
-                              <span className="font-bold text-zinc-900 tabular-nums">
-                                {easyAvg.toFixed(1)}
-                              </span>
-                            </div>
-                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
-                              <span className="text-[11px] font-semibold text-rose-700">
-                                面白さ
-                              </span>
-                              <Hearts rating={interestingAvg} size={14} />
-                              <span className="font-bold text-zinc-900 tabular-nums">
-                                {interestingAvg.toFixed(1)}
-                              </span>
-                            </div>
-                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1">
-                              <span className="text-[11px] font-semibold text-emerald-700">
-                                成績
-                              </span>
-                              <Crowns rating={gradeAvg} size={14} />
-                              <span className="font-bold text-zinc-900 tabular-nums">
-                                {gradeAvg.toFixed(1)}
-                              </span>
-                            </div>
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
-                              <MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
-                              {course.reviews.length}件
+                    {/* 3軸スコア並列表示 */}
+                    <div className="mt-3 flex flex-wrap items-center gap-2.5 text-sm">
+                      {course.reviews.length > 0 ? (
+                        <>
+                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
+                            <span className="text-[11px] font-semibold text-amber-700">
+                              楽単
                             </span>
-                          </>
-                        ) : (
-                          <span className="text-xs text-zinc-400">
-                            まだ口コミがありません
+                            <Stars rating={easyAvg} size={14} />
+                            <span className="font-bold text-zinc-900 tabular-nums">
+                              {easyAvg.toFixed(1)}
+                            </span>
+                          </div>
+                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
+                            <span className="text-[11px] font-semibold text-rose-700">
+                              面白さ
+                            </span>
+                            <Hearts rating={interestingAvg} size={14} />
+                            <span className="font-bold text-zinc-900 tabular-nums">
+                              {interestingAvg.toFixed(1)}
+                            </span>
+                          </div>
+                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1">
+                            <span className="text-[11px] font-semibold text-emerald-700">
+                              成績
+                            </span>
+                            <Crowns rating={gradeAvg} size={14} />
+                            <span className="font-bold text-zinc-900 tabular-nums">
+                              {gradeAvg.toFixed(1)}
+                            </span>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
+                            <MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
+                            {course.reviews.length}件
                           </span>
-                        )}
+                        </>
+                      ) : (
+                        <span className="text-xs text-zinc-400">
+                          まだ口コミがありません
+                        </span>
+                      )}
+                    </div>
+
+                    {courseTags.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {courseTags.map((tag) => (
+                          <Badge
+                            key={tag}
+                            variant="secondary"
+                            className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
+                          >
+                            #{tag}
+                          </Badge>
+                        ))}
                       </div>
+                    )}
 
-                      {courseTags.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {courseTags.map((tag) => (
-                            <Badge
-                              key={tag}
-                              variant="secondary"
-                              className="rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8e1728]"
-                            >
-                              #{tag}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-
-                      {course.reviews.length > 0 && (
-                        <p className="mt-3.5 line-clamp-2 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
-                          “{course.reviews[0].text}”
-                        </p>
-                      )}
-                    </Link>
+                    {course.reviews.length > 0 && (
+                      <p className="mt-3.5 line-clamp-2 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
+                        “{course.reviews[0].text}”
+                      </p>
+                    )}
                   </li>
                 );
               })}
@@ -367,6 +435,13 @@ export default function TopCourseExplorer({
       ) : (
         <RankingSection courses={initialCourses} />
       )}
+
+      {/* マイ時間割ドロワー（検索カード右上ボタン＋右下フローティングボタンの両方から開閉） */}
+      <TimetableDrawer
+        open={timetableOpen}
+        onOpenChange={setTimetableOpen}
+        onSearchFromTimetable={handleSearchFromTimetable}
+      />
     </div>
   );
 }
