@@ -227,7 +227,7 @@ export default function TopCourseExplorer({
     : [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5 sm:gap-6">
       {/* 1〜3次科目登録カウントダウン（1行スリムバー） */}
       <RegistrationCountdownBar />
 
@@ -246,7 +246,7 @@ export default function TopCourseExplorer({
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold tracking-tight text-zinc-900">
+              <h2 className="text-base font-bold tracking-tight text-zinc-900 sm:text-lg">
                 検索結果
               </h2>
               <Badge
@@ -257,7 +257,7 @@ export default function TopCourseExplorer({
               </Badge>
               {emptySlotMode && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-bold text-[#8e1728]">
-                  <Sparkles className="h-3 w-3" />
+                  <Sparkles className="h-3 w-3 shrink-0" />
                   マイ時間割から絞り込み中（{filters.selectedSlots.length}枠
                   {filters.faculty !== "すべて" ? `・${filters.faculty}` : ""}
                   {filters.semester !== "すべて" ? `・${filters.semester}` : ""}
@@ -276,11 +276,11 @@ export default function TopCourseExplorer({
           </div>
 
           {filteredCourses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white px-6 py-14 text-center shadow-xs">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white px-5 py-12 text-center shadow-xs sm:px-6 sm:py-14">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
                 <SearchX className="h-6 w-6" />
               </div>
-              <p className="mt-4 text-base font-bold text-zinc-900">
+              <p className="mt-4 text-sm font-bold text-zinc-900 sm:text-base">
                 条件に一致する授業が見つかりませんでした
               </p>
               <p className="mt-1 text-xs text-zinc-500">
@@ -306,7 +306,7 @@ export default function TopCourseExplorer({
               </div>
             </div>
           ) : (
-            <ul className="grid grid-cols-1 gap-3.5">
+            <ul className="grid grid-cols-1 gap-3 sm:gap-3.5">
               {filteredCourses.map((course) => {
                 const easyAvg = averageEasy(course);
                 const interestingAvg = averageInteresting(course);
@@ -316,22 +316,31 @@ export default function TopCourseExplorer({
                 const lotteryBadge = getLotteryBadgeFromReviews(
                   course.reviews as Array<{ tags?: string[] | null }>,
                 );
+                const timetableCourse = {
+                  id: course.id,
+                  name: course.name,
+                  teacher: course.teacher,
+                  faculty: course.faculty,
+                  day: course.day,
+                  period: course.period,
+                  semester: courseSemester || null,
+                };
 
                 return (
                   <li
                     key={course.id}
-                    className="group relative rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md"
+                    className="group relative rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8e1728]/40 hover:shadow-md sm:p-5"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                       <div className="min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-500">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-zinc-500 sm:gap-x-2.5 sm:text-xs">
                           <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-700">
                             {course.faculty}
                           </span>
                           <SemesterBadge semester={courseSemester} />
                           {lotteryBadge && (
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${lotteryBadgeStyle(lotteryBadge.tone)}`}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold sm:text-[11px] ${lotteryBadgeStyle(lotteryBadge.tone)}`}
                             >
                               <Ticket className="h-3 w-3" />
                               {lotteryBadge.label}
@@ -347,7 +356,7 @@ export default function TopCourseExplorer({
                           </span>
                         </div>
 
-                        <h3 className="text-lg font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728]">
+                        <h3 className="text-base font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#8e1728] sm:text-lg">
                           <Link
                             href={`/class-detail/${course.id}`}
                             className="after:absolute after:inset-0 focus:outline-none"
@@ -358,20 +367,13 @@ export default function TopCourseExplorer({
                       </div>
 
                       <div className="relative z-10 flex shrink-0 items-center gap-2">
-                        <TimetableToggleButton
-                          course={{
-                            id: course.id,
-                            name: course.name,
-                            teacher: course.teacher,
-                            faculty: course.faculty,
-                            day: course.day,
-                            period: course.period,
-                            semester: courseSemester || null,
-                          }}
-                        />
+                        {/* PCのみ右上に配置（スマホはカード下部へ） */}
+                        <div className="hidden sm:block">
+                          <TimetableToggleButton course={timetableCourse} />
+                        </div>
                         <span
                           aria-hidden="true"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 transition-all group-hover:bg-[#8e1728] group-hover:text-white sm:h-8 sm:w-8"
                         >
                           <ChevronRight className="h-4 w-4" />
                         </span>
@@ -379,37 +381,37 @@ export default function TopCourseExplorer({
                     </div>
 
                     {/* 3軸スコア並列表示 */}
-                    <div className="mt-3 flex flex-wrap items-center gap-2.5 text-sm">
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs sm:gap-2.5 sm:text-sm">
                       {course.reviews.length > 0 ? (
                         <>
-                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1">
-                            <span className="text-[11px] font-semibold text-amber-700">
+                          <div className="inline-flex items-center gap-1 rounded-lg bg-amber-50/80 px-2 py-1 sm:gap-1.5 sm:px-2.5">
+                            <span className="text-[10px] font-semibold text-amber-700 sm:text-[11px]">
                               楽単
                             </span>
-                            <Stars rating={easyAvg} size={14} />
+                            <Stars rating={easyAvg} size={13} />
                             <span className="font-bold text-zinc-900 tabular-nums">
                               {easyAvg.toFixed(1)}
                             </span>
                           </div>
-                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50/80 px-2.5 py-1">
-                            <span className="text-[11px] font-semibold text-rose-700">
+                          <div className="inline-flex items-center gap-1 rounded-lg bg-rose-50/80 px-2 py-1 sm:gap-1.5 sm:px-2.5">
+                            <span className="text-[10px] font-semibold text-rose-700 sm:text-[11px]">
                               面白さ
                             </span>
-                            <Hearts rating={interestingAvg} size={14} />
+                            <Hearts rating={interestingAvg} size={13} />
                             <span className="font-bold text-zinc-900 tabular-nums">
                               {interestingAvg.toFixed(1)}
                             </span>
                           </div>
-                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50/80 px-2.5 py-1">
-                            <span className="text-[11px] font-semibold text-emerald-700">
+                          <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-50/80 px-2 py-1 sm:gap-1.5 sm:px-2.5">
+                            <span className="text-[10px] font-semibold text-emerald-700 sm:text-[11px]">
                               成績
                             </span>
-                            <Crowns rating={gradeAvg} size={14} />
+                            <Crowns rating={gradeAvg} size={13} />
                             <span className="font-bold text-zinc-900 tabular-nums">
                               {gradeAvg.toFixed(1)}
                             </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 tabular-nums">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 tabular-nums sm:text-xs">
                             <MessageSquareText className="h-3.5 w-3.5 text-zinc-400" />
                             {course.reviews.length}件
                           </span>
@@ -422,7 +424,7 @@ export default function TopCourseExplorer({
                     </div>
 
                     {courseTags.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
                         {courseTags.map((tag) => (
                           <Badge
                             key={tag}
@@ -436,10 +438,15 @@ export default function TopCourseExplorer({
                     )}
 
                     {course.reviews.length > 0 && (
-                      <p className="mt-3.5 line-clamp-2 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-600">
+                      <p className="mt-3 line-clamp-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs leading-relaxed text-zinc-600 sm:mt-3.5 sm:px-3.5 sm:py-2.5">
                         “{course.reviews[0].text}”
                       </p>
                     )}
+
+                    {/* スマホ専用：カード下部の時間割追加ボタン */}
+                    <div className="relative z-10 mt-3 flex items-center justify-end border-t border-zinc-100 pt-2.5 sm:hidden">
+                      <TimetableToggleButton course={timetableCourse} />
+                    </div>
                   </li>
                 );
               })}
@@ -450,7 +457,7 @@ export default function TopCourseExplorer({
         <RankingSection courses={initialCourses} />
       )}
 
-      {/* マイ時間割ドロワー（検索カード右上ボタン＋右下フローティングボタンの両方から開閉） */}
+      {/* マイ時間割ドロワー */}
       <TimetableDrawer
         open={timetableOpen}
         onOpenChange={setTimetableOpen}

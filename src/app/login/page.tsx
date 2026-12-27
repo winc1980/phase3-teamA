@@ -13,13 +13,25 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { auth, signIn, signOut } from "@/auth";
 
+function getSafeRedirectTo(callbackUrl?: string): string {
+  if (!callbackUrl) return "/";
+  if (callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")) {
+    return callbackUrl;
+  }
+  return "/";
+}
+
 async function LoginCardContent({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
-  const [session, { error }] = await Promise.all([auth(), searchParams]);
+  const [session, { error, callbackUrl }] = await Promise.all([
+    auth(),
+    searchParams,
+  ]);
   const user = session?.user;
+  const redirectTo = getSafeRedirectTo(callbackUrl);
 
   return (
     <div className="w-full max-w-md overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
@@ -50,7 +62,7 @@ async function LoginCardContent({
             <div>
               <p className="font-bold">ログインできませんでした</p>
               <p className="mt-0.5 text-[#8e1728]/85">
-                早稲田大学のメールアドレス（@waseda.jp / @*.waseda.jp）以外は利用できません。
+                早稲田大学のメールアドレス（@waseda.jp / @*.waseda.jp）以外は利用できません。別のアカウントを選び直してください。
               </p>
             </div>
           </div>
@@ -89,13 +101,15 @@ async function LoginCardContent({
               </div>
             </div>
 
-            {/* マイページへの導線 */}
+            {/* 招待リンク経由ならそちらへ戻るボタンを優先表示 */}
             <Link
-              href="/mypage"
+              href={redirectTo === "/" ? "/mypage" : redirectTo}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#8e1728] text-sm font-bold text-white shadow-xs transition-all hover:bg-[#731220] active:scale-[0.99]"
             >
               <User className="h-4 w-4" />
-              マイページへ進む
+              {redirectTo.startsWith("/join/")
+                ? "サークル招待ページに戻る"
+                : "マイページへ進む"}
             </Link>
 
             {/* ログアウトボタン */}
@@ -116,11 +130,11 @@ async function LoginCardContent({
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Google ログインボタン */}
+            {/* Google ログインボタン（callbackUrl を引き継ぐ） */}
             <form
               action={async () => {
                 "use server";
-                await signIn("google", { redirectTo: "/" });
+                await signIn("google", { redirectTo });
               }}
             >
               <button
@@ -183,7 +197,7 @@ async function LoginCardContent({
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
   return (
     <div className="flex min-h-[calc(100vh-15rem)] items-center justify-center py-4">
