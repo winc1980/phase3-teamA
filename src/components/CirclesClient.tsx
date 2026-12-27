@@ -98,6 +98,11 @@ export default function CirclesClient({
     return `${window.location.origin}/join/${code}`;
   };
 
+  const getLineInviteUrl = (code: string) => {
+    const base = getInviteUrl(code);
+    return `${base}?openExternalBrowser=1`;
+  };
+
   const copyText = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -195,7 +200,7 @@ export default function CirclesClient({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* 未読お知らせ（管理者からのリマインド・承認通知） */}
       {unreadNotifications.length > 0 && (
         <section className="space-y-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
@@ -207,10 +212,10 @@ export default function CirclesClient({
             {unreadNotifications.map((n) => (
               <li
                 key={n.id}
-                className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200/80 bg-white p-3.5 shadow-2xs"
+                className="flex flex-col gap-2.5 rounded-xl border border-amber-200/80 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:gap-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <p className="text-xs font-bold text-zinc-900">{n.title}</p>
                     <span className="text-[10px] text-zinc-400">
                       {n.createdAt}
@@ -224,7 +229,7 @@ export default function CirclesClient({
                   type="button"
                   disabled={isPending}
                   onClick={() => handleReadNotif(n.id)}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-600 transition hover:bg-zinc-100"
+                  className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 self-end rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[11px] font-bold text-zinc-600 transition hover:bg-zinc-100 sm:self-start sm:px-2.5 sm:py-1"
                 >
                   <Check className="h-3 w-3" />
                   確認済み
@@ -237,7 +242,7 @@ export default function CirclesClient({
 
       {/* 1) 所属サークル一覧＋新規申請 */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
           <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
             <Users className="h-4.5 w-4.5 text-[#8e1728]" />
             所属・申請中のサークル（{myCircles.length}）
@@ -245,7 +250,7 @@ export default function CirclesClient({
           <button
             type="button"
             onClick={() => setShowApplyForm((prev) => !prev)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#8e1728] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#8e1728] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220] active:scale-[0.98] sm:px-4"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             {showApplyForm ? "申請フォームを閉じる" : "新しくサークルを申請"}
@@ -256,7 +261,7 @@ export default function CirclesClient({
         {showApplyForm && (
           <form
             onSubmit={handleApply}
-            className="space-y-4 rounded-2xl border border-[#8e1728]/25 bg-white p-5 shadow-xs sm:p-6"
+            className="space-y-4 rounded-2xl border border-[#8e1728]/25 bg-white p-4 shadow-xs sm:p-6"
           >
             <div>
               <p className="text-xs font-bold text-[#8e1728]">
@@ -278,7 +283,7 @@ export default function CirclesClient({
               onChange={setApplyIconUrl}
             />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
               <div className="sm:col-span-2">
                 <label
                   htmlFor="circle-name"
@@ -294,7 +299,7 @@ export default function CirclesClient({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="例：WINC（早稲田情報技術研究会）"
-                  className="h-10 w-full rounded-xl border border-zinc-200 px-3.5 text-sm focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-zinc-200 px-3.5 text-base focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-sm"
                 />
               </div>
 
@@ -313,7 +318,7 @@ export default function CirclesClient({
                   required
                   value={targetReviews}
                   onChange={(e) => setTargetReviews(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-zinc-200 px-3.5 text-sm tabular-nums focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-zinc-200 px-3.5 text-base tabular-nums focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-sm"
                 />
               </div>
 
@@ -329,7 +334,7 @@ export default function CirclesClient({
                   type="date"
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-zinc-200 px-3.5 text-sm focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-zinc-200 px-3.5 text-base focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-sm"
                 />
               </div>
 
@@ -347,7 +352,7 @@ export default function CirclesClient({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="例：メンバー全員で春学期の口コミ50件を集めます！"
-                  className="h-10 w-full rounded-xl border border-zinc-200 px-3.5 text-sm focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-zinc-200 px-3.5 text-base focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-sm"
                 />
               </div>
 
@@ -364,7 +369,7 @@ export default function CirclesClient({
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
                   placeholder="https://discord.com/api/webhooks/..."
-                  className="h-10 w-full rounded-xl border border-zinc-200 px-3.5 text-xs focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-zinc-200 px-3.5 text-base focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-xs"
                 />
               </div>
             </div>
@@ -373,14 +378,14 @@ export default function CirclesClient({
               <button
                 type="button"
                 onClick={() => setShowApplyForm(false)}
-                className="cursor-pointer rounded-xl border border-zinc-200 px-4 py-2 text-xs font-bold text-zinc-600 hover:bg-zinc-50"
+                className="h-10 flex-1 cursor-pointer rounded-xl border border-zinc-200 px-4 text-xs font-bold text-zinc-600 hover:bg-zinc-50 sm:h-9 sm:flex-none"
               >
                 キャンセル
               </button>
               <button
                 type="submit"
                 disabled={isPending}
-                className="cursor-pointer rounded-xl bg-[#8e1728] px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220] disabled:opacity-50"
+                className="h-10 flex-[2] cursor-pointer rounded-xl bg-[#8e1728] px-5 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220] disabled:opacity-50 sm:h-9 sm:flex-none"
               >
                 {isPending ? "送信中..." : "この内容で申請する"}
               </button>
@@ -390,7 +395,7 @@ export default function CirclesClient({
 
         {/* 所属サークルカード */}
         {myCircles.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-200 bg-white px-6 py-10 text-center shadow-xs">
+          <div className="rounded-2xl border border-dashed border-zinc-200 bg-white px-5 py-10 text-center shadow-xs sm:px-6">
             <p className="text-sm font-bold text-zinc-800">
               まだ所属しているサークルはありません
             </p>
@@ -405,6 +410,24 @@ export default function CirclesClient({
               const isEditing = editingCircleId === circle.id;
               const isConfirmingLeave = confirmLeaveId === circle.id;
               const inviteUrl = getInviteUrl(circle.inviteCode);
+              const lineInviteUrl = getLineInviteUrl(circle.inviteCode);
+
+              // 初めて参加するメンバー向け：LINEグループ貼付用の招待文
+              const lineInviteText = [
+                `【${circle.name}】早大単位ナビ サークル招待`,
+                "",
+                "早稲田の授業口コミ・楽単検索サイト「早大単位ナビ」で、サークルみんなの口コミを集めています！",
+                `目標：${circle.targetReviews}件（現在 ${circle.reviewCount}件）${circle.deadline ? ` / 締切：${circle.deadline}` : ""}`,
+                "",
+                "▼参加方法（30秒で完了）",
+                "1. 下のリンクを開く",
+                "2. 早稲田メール（@waseda.jp 等）でログイン",
+                "3. ログインするだけで自動でサークルに追加されます！",
+                "",
+                lineInviteUrl,
+              ].join("\n");
+
+              // 既存メンバーへの進捗共有・リマインド文
               const lineReminderText = [
                 `【${circle.name}】早大単位ナビ 口コミ進捗共有`,
                 `現在 ${circle.reviewCount} / ${circle.targetReviews} 件（達成率 ${circle.achievementRate}%）`,
@@ -412,8 +435,8 @@ export default function CirclesClient({
                   ? `目標まであと ${circle.remainingReviews} 件です！`
                   : "目標達成しました！ありがとうございます！",
                 circle.deadline ? `締切：${circle.deadline}` : "",
-                "▼まだチーム未参加の方はこちらから参加できます",
-                inviteUrl,
+                "▼まだチーム未参加の方はこちらから自動参加できます",
+                lineInviteUrl,
               ]
                 .filter(Boolean)
                 .join("\n");
@@ -423,17 +446,17 @@ export default function CirclesClient({
                   key={circle.id}
                   className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs"
                 >
-                  <div className="border-b border-zinc-100 p-5 sm:p-6">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3.5">
+                  <div className="border-b border-zinc-100 p-4 sm:p-6">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-3 sm:gap-3.5">
                         <CircleAvatar
                           name={circle.name}
                           iconUrl={circle.iconUrl}
                           size="md"
                         />
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-lg font-bold text-zinc-900">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <h3 className="text-base font-bold text-zinc-900 sm:text-lg">
                               {circle.name}
                             </h3>
                             {circle.status === "approved" ? (
@@ -467,7 +490,7 @@ export default function CirclesClient({
                               {circle.description}
                             </p>
                           )}
-                          <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-zinc-500">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-zinc-500">
                             <span className="inline-flex items-center gap-1">
                               <Users className="h-3.5 w-3.5 text-zinc-400" />
                               参加メンバー {circle.memberCount}人
@@ -483,7 +506,7 @@ export default function CirclesClient({
                       </div>
 
                       {/* 右上アクション：代表者は設定・アイコン編集／一般メンバーは脱退 */}
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-end gap-1.5 sm:justify-start">
                         {isLeader && (
                           <button
                             type="button"
@@ -532,7 +555,7 @@ export default function CirclesClient({
                     </div>
 
                     {/* プログレスバー */}
-                    <div className="mt-5 space-y-2">
+                    <div className="mt-4 space-y-2 sm:mt-5">
                       <div className="flex items-end justify-between text-xs">
                         <span className="font-bold text-zinc-700">
                           目標レビュー数進捗
@@ -557,9 +580,9 @@ export default function CirclesClient({
                       </div>
                     </div>
 
-                    {/* 招待リンク＆LINE貼付用コピー（承認済みのみ） */}
+                    {/* 招待リンク＆LINE貼付用コピー（スマホはLINE招待ボタンを横幅いっぱいに強調） */}
                     {circle.status === "approved" && (
-                      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-3">
+                      <div className="mt-4 flex flex-col gap-2.5 rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#fdf2f4] px-2 py-0.5 text-[10px] font-bold text-[#8e1728]">
                             <Link2 className="h-3 w-3" />
@@ -569,30 +592,50 @@ export default function CirclesClient({
                             /join/{circle.inviteCode}
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => copyText(inviteUrl, "招待リンク")}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-zinc-700 transition hover:border-[#8e1728]/40 hover:text-[#8e1728]"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                          招待URLをコピー
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyText(lineReminderText, "LINE用リマインド文")
-                          }
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#8e1728] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#731220]"
-                        >
-                          <MessageSquareShare className="h-3.5 w-3.5" />
-                          LINE共有文をコピー
-                        </button>
+
+                        {/* スマホは2段レイアウト（上にLINE招待全幅・下に2等分）／PCは横一列 */}
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(lineInviteText, "LINE招待メッセージ")
+                            }
+                            className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#06C755] px-3 text-xs font-bold text-white shadow-2xs transition hover:bg-[#05b34c] active:scale-[0.99] sm:order-2 sm:h-auto sm:w-auto sm:py-1.5"
+                          >
+                            <MessageSquareShare className="h-3.5 w-3.5" />
+                            LINE招待文をコピー
+                          </button>
+
+                          <div className="grid grid-cols-2 gap-2 sm:contents">
+                            <button
+                              type="button"
+                              onClick={() => copyText(inviteUrl, "招待URL")}
+                              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-bold text-zinc-700 transition hover:border-[#8e1728]/40 hover:text-[#8e1728] sm:order-1 sm:h-auto sm:py-1.5"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                              URLコピー
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyText(
+                                  lineReminderText,
+                                  "LINE用リマインド文",
+                                )
+                              }
+                              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#8e1728] px-3 text-xs font-bold text-white transition hover:bg-[#731220] sm:order-3 sm:h-auto sm:py-1.5"
+                            >
+                              <MessageSquareShare className="h-3.5 w-3.5" />
+                              進捗共有文
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     )}
 
                     {/* 代表者向け設定・アイコン編集フォーム */}
                     {isEditing && (
-                      <div className="mt-4 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                      <div className="mt-4 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 sm:p-4">
                         <CircleIconPicker
                           id={`edit-circle-icon-${circle.id}`}
                           circleName={circle.name}
@@ -614,7 +657,7 @@ export default function CirclesClient({
                               max={1000}
                               value={editTarget}
                               onChange={(e) => setEditTarget(e.target.value)}
-                              className="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-xs"
+                              className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-base sm:h-9 sm:text-xs"
                             />
                           </div>
                           <div>
@@ -629,7 +672,7 @@ export default function CirclesClient({
                               type="date"
                               value={editDeadline}
                               onChange={(e) => setEditDeadline(e.target.value)}
-                              className="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-xs"
+                              className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-base sm:h-9 sm:text-xs"
                             />
                           </div>
                           <div>
@@ -645,7 +688,7 @@ export default function CirclesClient({
                               value={editWebhook}
                               onChange={(e) => setEditWebhook(e.target.value)}
                               placeholder="https://discord.com/api/webhooks/..."
-                              className="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-xs"
+                              className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-base sm:h-9 sm:text-xs"
                             />
                           </div>
                         </div>
@@ -654,7 +697,7 @@ export default function CirclesClient({
                             type="button"
                             disabled={isPending}
                             onClick={() => handleSaveSettings(circle.id)}
-                            className="cursor-pointer rounded-lg bg-[#8e1728] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#731220] disabled:opacity-50"
+                            className="h-10 w-full cursor-pointer rounded-lg bg-[#8e1728] px-4 text-xs font-bold text-white hover:bg-[#731220] disabled:opacity-50 sm:h-auto sm:w-auto sm:py-1.5"
                           >
                             {isPending ? "保存中..." : "設定を保存"}
                           </button>
@@ -664,7 +707,7 @@ export default function CirclesClient({
                   </div>
 
                   {/* メンバー別投稿数ランキング（順位バッジと役割バッジを明確に分離） */}
-                  <div className="bg-zinc-50/40 px-5 py-4 sm:px-6">
+                  <div className="bg-zinc-50/40 px-4 py-3.5 sm:px-6 sm:py-4">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
                       <p className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
                         <Trophy className="h-3.5 w-3.5 text-amber-500" />
@@ -738,8 +781,8 @@ export default function CirclesClient({
         </div>
 
         {/* 検索バー＆ステータス・未参加フィルタ */}
-        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-xs">
-          <div className="relative min-w-52 flex-1">
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
+          <div className="relative w-full sm:min-w-52 sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
@@ -747,11 +790,11 @@ export default function CirclesClient({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="サークル名・活動内容・代表者名で検索..."
               aria-label="サークルを検索"
-              className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50/70 pr-3.5 pl-10 text-xs text-zinc-900 placeholder-zinc-400 focus:border-[#8e1728]/50 focus:bg-white focus:outline-none"
+              className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/70 pr-3.5 pl-10 text-base text-zinc-900 placeholder-zinc-400 focus:border-[#8e1728]/50 focus:bg-white focus:outline-none sm:h-10 sm:text-xs"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
             <button
               type="button"
               onClick={() => setOnlyUnjoined((prev) => !prev)}
@@ -777,7 +820,7 @@ export default function CirclesClient({
                   key={opt.key}
                   type="button"
                   onClick={() => setStatusFilter(opt.key)}
-                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:px-3 ${
                     statusFilter === opt.key
                       ? "bg-[#8e1728] text-white shadow-2xs"
                       : "text-zinc-600 hover:text-zinc-900"

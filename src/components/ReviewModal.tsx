@@ -188,14 +188,14 @@ export function ReviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="review-modal-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl">
+      <div className="flex h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-white shadow-xl sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:border sm:border-zinc-200">
         {/* ヘッダー */}
-        <div className="flex items-start justify-between gap-3 border-b border-zinc-100 bg-linear-to-r from-[#8e1728]/6 to-white px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-100 bg-linear-to-r from-[#8e1728]/6 to-white px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <p className="text-[11px] font-bold tracking-wider text-[#8e1728]">
               {isEdit ? "EDIT REVIEW" : "REVIEW POST"}
@@ -222,318 +222,321 @@ export function ReviewModal({
           </button>
         </div>
 
-        {/* フォーム本体 */}
+        {/* フォーム（スクロール領域＋下部固定フッター） */}
         <form
           onSubmit={handleSubmit}
-          className="flex-1 space-y-6 overflow-y-auto px-5 py-5"
+          className="flex min-h-0 flex-1 flex-col"
         >
-          {/* STEP 1：受講年度＆3軸の5段階評価 */}
-          <div className="space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-4">
-            <div className="flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
-                1
-              </span>
-              <p className="text-xs font-bold text-zinc-900">
-                受講年度と授業の評価を選ぶ（1〜5）
-              </p>
+          <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:space-y-6 sm:px-5 sm:py-5">
+            {/* STEP 1：受講年度＆3軸の5段階評価 */}
+            <div className="space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-3.5 sm:p-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
+                  1
+                </span>
+                <p className="text-xs font-bold text-zinc-900">
+                  受講年度と授業の評価を選ぶ（1〜5）
+                </p>
+              </div>
+
+              {/* 受講年度セレクト */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5 sm:px-3.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                  <Calendar className="h-3.5 w-3.5 text-[#8e1728]" />
+                  受講年度
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {TAKEN_YEAR_OPTIONS.map((opt) => {
+                    const active = takenYear === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setTakenYear(opt.value)}
+                        aria-pressed={active}
+                        className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-bold transition sm:py-1 ${
+                          active
+                            ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
+                            : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3">
+                {/* 楽単度 */}
+                <div className="space-y-2 rounded-xl border border-amber-200/70 bg-white p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      楽単度（単位の取りやすさ）
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 tabular-nums">
+                      <Stars rating={easy} size={14} />
+                      {easy}.0
+                      <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">
+                        {EASY_LABELS[easy]}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {SCORE_OPTIONS.map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => setEasy(num)}
+                        className={`h-10 cursor-pointer rounded-lg border text-sm font-bold transition-all sm:h-8 sm:text-xs ${
+                          easy === num
+                            ? "border-amber-500 bg-amber-500 text-white shadow-2xs"
+                            : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-amber-400/60 hover:bg-amber-50/60"
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* おもしろさ・内容 */}
+                <div className="space-y-2 rounded-xl border border-rose-200/70 bg-white p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                      <Flame className="h-3.5 w-3.5" />
+                      おもしろさ（内容の充実度）
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 tabular-nums">
+                      <Hearts rating={interesting} size={14} />
+                      {interesting}.0
+                      <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] text-rose-700">
+                        {INTERESTING_LABELS[interesting]}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {SCORE_OPTIONS.map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => setInteresting(num)}
+                        className={`h-10 cursor-pointer rounded-lg border text-sm font-bold transition-all sm:h-8 sm:text-xs ${
+                          interesting === num
+                            ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
+                            : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4]"
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 取得成績のよさ */}
+                <div className="space-y-2 rounded-xl border border-emerald-200/70 bg-white p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                      <Crown className="h-3.5 w-3.5" />
+                      取得成績のよさ（GPAの上げやすさ）
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 tabular-nums">
+                      <Crowns rating={gradeScore} size={14} />
+                      {gradeScore}.0
+                      <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] text-emerald-700">
+                        {GRADE_SCORE_LABELS[gradeScore]}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {SCORE_OPTIONS.map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => setGradeScore(num)}
+                        className={`h-10 cursor-pointer rounded-lg border text-sm font-bold transition-all sm:h-8 sm:text-xs ${
+                          gradeScore === num
+                            ? "border-emerald-600 bg-emerald-600 text-white shadow-2xs"
+                            : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-emerald-400/60 hover:bg-emerald-50/60"
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* 受講年度セレクト */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-700">
-                <Calendar className="h-3.5 w-3.5 text-[#8e1728]" />
-                受講年度
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {TAKEN_YEAR_OPTIONS.map((opt) => {
-                  const active = takenYear === opt.value;
+            {/* STEP 2：マイルストーン風の授業スペック表 */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
+                    2
+                  </span>
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-900">
+                    <ClipboardList className="h-3.5 w-3.5 text-[#8e1728]" />
+                    授業データ（当てはまる項目だけ選択・任意）
+                  </p>
+                </div>
+                {selectedSpecCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSpecs({})}
+                    className="inline-flex cursor-pointer items-center gap-0.5 text-[11px] font-semibold text-[#8e1728] hover:underline"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    すべて解除
+                  </button>
+                )}
+              </div>
+
+              <div className="divide-y divide-zinc-200/70 overflow-hidden rounded-xl border border-zinc-200/80 bg-white">
+                {MILESTONE_SPEC_ROWS.map((row) => {
+                  if (row.key === "bringIn" && specs.exam === "テストなし") {
+                    return null;
+                  }
+                  const currentValue = specs[row.key];
+
+                  return (
+                    <div
+                      key={row.key}
+                      className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3"
+                    >
+                      <span className="w-28 shrink-0 text-xs font-bold text-zinc-700">
+                        {row.label}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {row.options.map((opt) => {
+                          const active = currentValue === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => toggleSpec(row.key, opt)}
+                              aria-pressed={active}
+                              className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all active:scale-95 sm:py-1 ${
+                                active
+                                  ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
+                                  : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* STEP 3：その他の特徴タグ */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
+                  3
+                </span>
+                <p className="inline-flex items-center gap-1 text-xs font-bold text-zinc-900">
+                  <Tag className="h-3.5 w-3.5 text-[#8e1728]" />
+                  その他の特徴（複数選択OK・任意）
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3">
+                {EXTRA_FEATURE_TAGS.map((tag) => {
+                  const active = extraTags.includes(tag);
                   return (
                     <button
-                      key={opt.value}
+                      key={tag}
                       type="button"
-                      onClick={() => setTakenYear(opt.value)}
+                      onClick={() => toggleExtraTag(tag)}
                       aria-pressed={active}
-                      className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                      className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 sm:py-1 ${
                         active
                           ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
-                          : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
+                          : "border-zinc-200 bg-white text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
                       }`}
                     >
-                      {opt.label}
+                      #{tag}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
-              {/* 楽単度 */}
-              <div className="space-y-2 rounded-xl border border-amber-200/70 bg-white p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    楽単度（単位の取りやすさ）
+            {/* STEP 4：口コミ本文 */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
+                    4
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 tabular-nums">
-                    <Stars rating={easy} size={14} />
-                    {easy}.0
-                    <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">
-                      {EASY_LABELS[easy]}
-                    </span>
-                  </span>
-                </div>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {SCORE_OPTIONS.map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setEasy(num)}
-                      className={`h-8 cursor-pointer rounded-lg border text-xs font-bold transition-all ${
-                        easy === num
-                          ? "border-amber-500 bg-amber-500 text-white shadow-2xs"
-                          : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-amber-400/60 hover:bg-amber-50/60"
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* おもしろさ・内容 */}
-              <div className="space-y-2 rounded-xl border border-rose-200/70 bg-white p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700">
-                    <Flame className="h-3.5 w-3.5" />
-                    おもしろさ（内容の充実度）
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 tabular-nums">
-                    <Hearts rating={interesting} size={14} />
-                    {interesting}.0
-                    <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] text-rose-700">
-                      {INTERESTING_LABELS[interesting]}
-                    </span>
-                  </span>
-                </div>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {SCORE_OPTIONS.map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setInteresting(num)}
-                      className={`h-8 cursor-pointer rounded-lg border text-xs font-bold transition-all ${
-                        interesting === num
-                          ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
-                          : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4]"
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 取得成績のよさ */}
-              <div className="space-y-2 rounded-xl border border-emerald-200/70 bg-white p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                    <Crown className="h-3.5 w-3.5" />
-                    取得成績のよさ（GPAの上げやすさ）
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 tabular-nums">
-                    <Crowns rating={gradeScore} size={14} />
-                    {gradeScore}.0
-                    <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] text-emerald-700">
-                      {GRADE_SCORE_LABELS[gradeScore]}
-                    </span>
-                  </span>
-                </div>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {SCORE_OPTIONS.map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setGradeScore(num)}
-                      className={`h-8 cursor-pointer rounded-lg border text-xs font-bold transition-all ${
-                        gradeScore === num
-                          ? "border-emerald-600 bg-emerald-600 text-white shadow-2xs"
-                          : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-emerald-400/60 hover:bg-emerald-50/60"
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* STEP 2：マイルストーン風の授業スペック表 */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
-                  2
-                </span>
-                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-900">
-                  <ClipboardList className="h-3.5 w-3.5 text-[#8e1728]" />
-                  授業データ（当てはまる項目だけ選択・任意）
-                </p>
-              </div>
-              {selectedSpecCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSpecs({})}
-                  className="inline-flex cursor-pointer items-center gap-0.5 text-[11px] font-semibold text-[#8e1728] hover:underline"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  すべて解除
-                </button>
-              )}
-            </div>
-
-            <div className="divide-y divide-zinc-200/70 overflow-hidden rounded-xl border border-zinc-200/80 bg-white">
-              {MILESTONE_SPEC_ROWS.map((row) => {
-                if (row.key === "bringIn" && specs.exam === "テストなし") {
-                  return null;
-                }
-                const currentValue = specs[row.key];
-
-                return (
-                  <div
-                    key={row.key}
-                    className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3"
+                  <label
+                    htmlFor="review-text"
+                    className="text-xs font-bold text-zinc-900"
                   >
-                    <span className="w-28 shrink-0 text-xs font-bold text-zinc-700">
-                      {row.label}
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {row.options.map((opt) => {
-                        const active = currentValue === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => toggleSpec(row.key, opt)}
-                            aria-pressed={active}
-                            className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95 ${
-                              active
-                                ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
-                                : "border-zinc-200 bg-zinc-50/70 text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                    口コミ本文 <span className="text-[#8e1728]">*</span>
+                  </label>
+                </div>
+                <span className="text-[11px] text-zinc-400 tabular-nums">
+                  {text.length}/{MAX_TEXT_LENGTH}文字
+                </span>
+              </div>
 
-          {/* STEP 3：その他の特徴タグ */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
-                3
-              </span>
-              <p className="inline-flex items-center gap-1 text-xs font-bold text-zinc-900">
-                <Tag className="h-3.5 w-3.5 text-[#8e1728]" />
-                その他の特徴（複数選択OK・任意）
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3">
-              {EXTRA_FEATURE_TAGS.map((tag) => {
-                const active = extraTags.includes(tag);
-                return (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-zinc-400">見出しを挿入:</span>
+                {TEMPLATE_CHIPS.map((chip) => (
                   <button
-                    key={tag}
+                    key={chip}
                     type="button"
-                    onClick={() => toggleExtraTag(tag)}
-                    aria-pressed={active}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-all active:scale-95 ${
-                      active
-                        ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
-                        : "border-zinc-200 bg-white text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
-                    }`}
+                    onClick={() => appendTemplate(chip)}
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-600 transition hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728] sm:py-0.5"
                   >
-                    #{tag}
+                    <Plus className="h-3 w-3" />
+                    {chip}
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* STEP 4：口コミ本文 */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8e1728] text-[11px] font-bold text-white">
-                  4
-                </span>
-                <label
-                  htmlFor="review-text"
-                  className="text-xs font-bold text-zinc-900"
-                >
-                  口コミ本文 <span className="text-[#8e1728]">*</span>
-                </label>
+                ))}
               </div>
-              <span className="text-[11px] text-zinc-400 tabular-nums">
-                {text.length}/{MAX_TEXT_LENGTH}文字
-              </span>
+
+              {/* iPhone自動ズーム防止のためスマホは text-base（16px） */}
+              <textarea
+                id="review-text"
+                rows={4}
+                maxLength={MAX_TEXT_LENGTH}
+                value={text}
+                onChange={(e) => {
+                  setError(null);
+                  setText(e.target.value);
+                }}
+                placeholder="例：期末テストはレジュメ持込可で、過去問と傾向が似ていました。出席はMoodleの小テストのみ。2次登録で通りました。"
+                className="w-full rounded-xl border border-zinc-200 bg-white p-3 text-base leading-relaxed text-zinc-800 placeholder-zinc-400 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:text-sm"
+              />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-zinc-400">見出しを挿入:</span>
-              {TEMPLATE_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => appendTemplate(chip)}
-                  className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600 transition hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
-                >
-                  <Plus className="h-3 w-3" />
-                  {chip}
-                </button>
-              ))}
-            </div>
-
-            <textarea
-              id="review-text"
-              rows={4}
-              maxLength={MAX_TEXT_LENGTH}
-              value={text}
-              onChange={(e) => {
-                setError(null);
-                setText(e.target.value);
-              }}
-              placeholder="例：期末テストはレジュメ持込可で、過去問と傾向が似ていました。出席はMoodleの小テストのみ。2次登録で通りました。"
-              className="w-full rounded-xl border border-zinc-200 bg-white p-3 text-sm leading-relaxed text-zinc-800 placeholder-zinc-400 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
-            />
+            {error && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
+                {error}
+              </p>
+            )}
           </div>
 
-          {error && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
-              {error}
-            </p>
-          )}
-
-          {/* フッターボタン */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-zinc-100 pt-4">
+          {/* 常時下部固定のフッターボタン */}
+          <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-zinc-100 bg-white px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="cursor-pointer rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-bold text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-50"
+              className="h-10 flex-1 cursor-pointer rounded-xl border border-zinc-200 bg-white px-4 text-xs font-bold text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-50 sm:h-9 sm:flex-none"
             >
               キャンセル
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="cursor-pointer rounded-xl bg-[#8e1728] px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220] disabled:opacity-50"
+              className="h-10 flex-[2] cursor-pointer rounded-xl bg-[#8e1728] px-5 text-xs font-bold text-white shadow-xs transition hover:bg-[#731220] disabled:opacity-50 sm:h-9 sm:flex-none"
             >
               {submitting
                 ? isEdit

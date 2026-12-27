@@ -202,13 +202,13 @@ export default function SearchSection({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
-      <div className="border-b border-zinc-100 bg-linear-to-r from-[#8e1728]/5 via-white to-white px-5 py-5 sm:px-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="border-b border-zinc-100 bg-linear-to-r from-[#8e1728]/5 via-white to-white px-4 py-4 sm:px-7 sm:py-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-bold tracking-wider text-[#8e1728]">
+            <p className="text-[11px] font-bold tracking-wider text-[#8e1728] sm:text-xs">
               COURSE SEARCH
             </p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl">
+            <h1 className="mt-1 text-lg font-bold tracking-tight text-zinc-900 sm:text-2xl">
               早稲田の授業を、リアルな口コミから探す
             </h1>
           </div>
@@ -230,7 +230,7 @@ export default function SearchSection({
               <button
                 type="button"
                 onClick={onOpenTimetable}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#8e1728]/30 bg-[#fdf2f4] px-3.5 py-2 text-xs font-bold text-[#8e1728] shadow-2xs transition hover:bg-[#8e1728] hover:text-white active:scale-[0.98]"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#8e1728]/30 bg-[#fdf2f4] px-3.5 py-2 text-xs font-bold text-[#8e1728] shadow-2xs transition hover:bg-[#8e1728] hover:text-white active:scale-[0.98] sm:w-auto"
               >
                 <CalendarDays className="h-3.5 w-3.5" />
                 <span>マイ時間割・空きコマ検索</span>
@@ -243,19 +243,19 @@ export default function SearchSection({
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-7">
-        {/* キーワード入力＋検索ボタン */}
+      <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-7">
+        {/* キーワード入力＋検索ボタン（スマホは text-base で自動ズーム防止） */}
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-4 h-4.5 w-4.5 -translate-y-1/2 text-zinc-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-zinc-400 sm:left-4" />
             <input
               id="keyword-search"
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="授業名・先生の名前・タグで検索（例：線形代数、一気見OK、教科書不要...）"
+              placeholder="授業名・先生名・タグで検索..."
               aria-label="キーワード検索"
-              className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/70 pr-4 pl-11 text-sm text-zinc-900 placeholder-zinc-400 transition-all focus:border-[#8e1728]/50 focus:bg-white focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+              className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/70 pr-4 pl-10 text-base text-zinc-900 placeholder-zinc-400 transition-all focus:border-[#8e1728]/50 focus:bg-white focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:pl-11 sm:text-sm"
             />
           </div>
           <Button
@@ -280,7 +280,7 @@ export default function SearchSection({
               id="department-select"
               value={faculty}
               onChange={(e) => setFaculty(e.target.value)}
-              className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+              className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-base text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-sm"
             >
               <option value="すべて">すべての学部・GEC</option>
               <option value="オープン科目">オープン科目（GEC）</option>
@@ -311,7 +311,7 @@ export default function SearchSection({
               id="semester-select"
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
-              className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+              className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-base text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-sm"
             >
               <option value="すべて">すべての学期・クォーター</option>
               <option value="春学期">春学期</option>
@@ -326,7 +326,7 @@ export default function SearchSection({
         </div>
 
         {/* 前面クイックフィルター（4つに厳選） */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {primaryFilters.map((item) => {
             const Icon = item.icon;
             return (
@@ -335,7 +335,7 @@ export default function SearchSection({
                 type="button"
                 onClick={item.toggle}
                 aria-pressed={item.active}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] sm:px-3.5 ${
                   item.active
                     ? "border-[#8e1728] bg-[#8e1728] text-white shadow-xs"
                     : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900"
@@ -406,10 +406,10 @@ export default function SearchSection({
 
         {/* 詳細検索 */}
         <details className="group rounded-xl border border-zinc-200/80 bg-zinc-50/50">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-bold text-zinc-700 transition-colors hover:text-zinc-900 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-3 text-xs font-bold text-zinc-700 transition-colors hover:text-zinc-900 sm:px-4 [&::-webkit-details-marker]:hidden">
             <span className="flex flex-wrap items-center gap-2">
               <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-500" />
-              <span>詳細検索（特徴タグ・倍率・教科書・曜日時限）</span>
+              <span>詳細検索（タグ・倍率・曜日時限）</span>
               {detailActiveCount > 0 && (
                 <Badge className="h-5 rounded-full bg-[#8e1728] px-2 text-[11px] font-bold text-white">
                   {detailActiveCount}件設定中
@@ -419,7 +419,7 @@ export default function SearchSection({
             <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 group-open:rotate-180" />
           </summary>
 
-          <div className="space-y-6 border-t border-zinc-200/70 bg-white p-4 sm:p-5">
+          <div className="space-y-6 border-t border-zinc-200/70 bg-white p-3.5 sm:p-5">
             {/* カテゴリ別タグ絞り込み */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -438,7 +438,7 @@ export default function SearchSection({
                 )}
               </div>
 
-              <div className="space-y-3 rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-3.5">
+              <div className="space-y-3 rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-3 sm:p-3.5">
                 {TAG_CATEGORIES.map((category) => (
                   <div key={category.label} className="space-y-1.5">
                     <p className="text-[11px] font-bold text-zinc-400">
@@ -453,7 +453,7 @@ export default function SearchSection({
                             type="button"
                             onClick={() => toggleTag(tag)}
                             aria-pressed={active}
-                            className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95 ${
+                            className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-all active:scale-95 sm:py-1 ${
                               active
                                 ? "border-[#8e1728] bg-[#8e1728] text-white shadow-2xs"
                                 : "border-zinc-200 bg-white text-zinc-600 hover:border-[#8e1728]/40 hover:bg-[#fdf2f4] hover:text-[#8e1728]"
@@ -502,15 +502,15 @@ export default function SearchSection({
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-zinc-800">
-                    曜日・時限（土曜・6限・オンデマンド対応）
+                    曜日・時限（土曜・6限・オンデマンド）
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleApplyEmptySlots}
-                      className="cursor-pointer rounded-md bg-[#fdf2f4] px-2 py-0.5 text-[11px] font-bold text-[#8e1728] transition hover:bg-[#8e1728] hover:text-white"
+                      className="cursor-pointer rounded-md bg-[#fdf2f4] px-2 py-1 text-[11px] font-bold text-[#8e1728] transition hover:bg-[#8e1728] hover:text-white sm:py-0.5"
                     >
-                      マイ時間割の空きコマを選択
+                      空きコマを一括選択
                     </button>
                     {selectedSlots.length > 0 && (
                       <button
@@ -524,8 +524,8 @@ export default function SearchSection({
                   </div>
                 </div>
 
-                <div className="space-y-2.5 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-3">
-                  <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+                <div className="space-y-2.5 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-2 sm:p-3">
+                  <div className="grid grid-cols-[1.8rem_repeat(6,minmax(0,1fr))] gap-1 text-center text-xs sm:grid-cols-7 sm:gap-1.5">
                     <div />
                     {TIMETABLE_DAYS.map((day) => (
                       <div
@@ -540,7 +540,7 @@ export default function SearchSection({
 
                     {TIMETABLE_PERIODS.map((period) => (
                       <div key={period} className="contents">
-                        <div className="flex items-center justify-end pr-1.5 font-medium text-zinc-400">
+                        <div className="flex items-center justify-end pr-1 text-[11px] font-medium text-zinc-400 sm:pr-1.5 sm:text-xs">
                           {period}限
                         </div>
                         {TIMETABLE_DAYS.map((day) => {
@@ -553,7 +553,7 @@ export default function SearchSection({
                               onClick={() => toggleSlot(slotKey)}
                               aria-label={`${day}曜${period}限`}
                               aria-pressed={isSelected}
-                              className={`h-8 cursor-pointer rounded-lg text-[11px] font-bold transition-all active:scale-95 ${
+                              className={`h-8 cursor-pointer rounded-lg text-[10px] font-bold transition-all active:scale-95 sm:text-[11px] ${
                                 isSelected
                                   ? "bg-[#8e1728] text-white shadow-xs"
                                   : "border border-zinc-200/80 bg-white text-zinc-400 hover:border-[#8e1728]/40 hover:text-zinc-700"
@@ -597,7 +597,7 @@ export default function SearchSection({
                 </label>
                 <select
                   id="campus-select"
-                  className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-base text-zinc-800 transition-all focus:border-[#8e1728]/50 focus:ring-4 focus:ring-[#8e1728]/10 focus:outline-none sm:h-10 sm:text-sm"
                 >
                   <option>すべてのキャンパス</option>
                   <option>早稲田キャンパス</option>
@@ -616,14 +616,14 @@ export default function SearchSection({
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-xs font-bold text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-xs font-bold text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900 sm:flex-none"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 条件をクリア
               </button>
               <Button
                 type="submit"
-                className="h-10 rounded-xl px-5 text-xs font-bold shadow-xs"
+                className="h-10 flex-[2] rounded-xl px-5 text-xs font-bold shadow-xs sm:flex-none"
               >
                 <Search className="mr-1.5 h-3.5 w-3.5" />
                 この条件で検索する

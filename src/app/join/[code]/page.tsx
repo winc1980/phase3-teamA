@@ -1,8 +1,9 @@
 import { CheckCircle2, LogIn } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { signIn } from "@/auth";
+import AutoJoinCircle from "@/components/AutoJoinCircle";
 import { CircleAvatar } from "@/components/CircleAvatar";
-import JoinCircleButton from "@/components/JoinCircleButton";
 import { getAllCirclesWithProgress, getCurrentDbUser } from "@/lib/circles";
 
 async function JoinCircleContent({
@@ -82,16 +83,27 @@ async function JoinCircleContent({
 
         <div className="mt-6">
           {!user ? (
-            <div className="space-y-2.5">
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#8e1728] px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#731220]"
+            <div className="space-y-3">
+              <form
+                action={async () => {
+                  "use server";
+                  await signIn("google", { redirectTo: `/join/${code}` });
+                }}
               >
-                <LogIn className="h-4 w-4" />
-                早稲田メールでログインして参加
-              </Link>
-              <p className="text-[11px] text-zinc-400">
-                ログイン後、もう一度この招待リンクを開くと参加できます。
+                <button
+                  type="submit"
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#8e1728] px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#731220] active:scale-[0.99]"
+                >
+                  <LogIn className="h-4 w-4" />
+                  早稲田アカウントでログインして自動参加
+                </button>
+              </form>
+              <p className="text-[11px] leading-relaxed text-zinc-400">
+                早稲田メール（@waseda.jp 等）でログインすると、そのまま自動で「
+                {circle.name}」に追加されます。
+                <br />
+                ※LINEアプリ内でエラーが出る場合は、右上のメニューから Safari /
+                Chrome で開いてください。
               </p>
             </div>
           ) : alreadyMember ? (
@@ -100,17 +112,23 @@ async function JoinCircleContent({
                 <CheckCircle2 className="h-4 w-4" />
                 すでに参加済みです
               </p>
-              <div>
+              <div className="flex flex-wrap justify-center gap-2">
                 <Link
                   href="/circles"
-                  className="inline-flex rounded-full bg-zinc-900 px-6 py-2.5 text-xs font-bold text-white"
+                  className="inline-flex rounded-full bg-[#8e1728] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#731220]"
                 >
                   サークルページを開く
+                </Link>
+                <Link
+                  href="/"
+                  className="inline-flex rounded-full border border-zinc-200 bg-white px-5 py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
+                >
+                  授業を探して口コミを書く
                 </Link>
               </div>
             </div>
           ) : (
-            <JoinCircleButton code={code} />
+            <AutoJoinCircle circleId={circle.id} circleName={circle.name} />
           )}
         </div>
       </div>

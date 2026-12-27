@@ -96,12 +96,12 @@ export default function RegistrationCountdownBar() {
           : "border-zinc-200/80 bg-white"
       }`}
     >
-      {/* 常時表示する1行スリムバー */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+      {/* 常時表示するスリムバー */}
+      <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs">
           {status.kind === "active" ? (
             <>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8e1728] px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#8e1728] px-2 py-0.5 text-[10px] font-bold text-white sm:px-2.5 sm:text-[11px]">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                 登録期間中
               </span>
@@ -109,7 +109,7 @@ export default function RegistrationCountdownBar() {
                 {status.phase.semester} {status.phase.roundLabel}
               </span>
               <span className="inline-flex items-center gap-1 font-bold text-[#8e1728] tabular-nums">
-                <Clock className="h-3.5 w-3.5" />
+                <Clock className="h-3.5 w-3.5 shrink-0" />
                 締切まで {formatCountdown(status.remainingMs)}
               </span>
               <span className="hidden text-[11px] text-zinc-500 md:inline">
@@ -118,7 +118,7 @@ export default function RegistrationCountdownBar() {
             </>
           ) : status.kind === "upcoming" ? (
             <>
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-700">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-700 sm:px-2.5 sm:text-[11px]">
                 <CalendarClock className="h-3 w-3 text-[#8e1728]" />
                 {status.phase.semester} {status.phase.roundLabel}
               </span>
@@ -134,7 +134,7 @@ export default function RegistrationCountdownBar() {
             </>
           ) : (
             <>
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-600">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-600 sm:px-2.5 sm:text-[11px]">
                 <CalendarClock className="h-3 w-3 text-zinc-500" />
                 科目登録日程
               </span>
@@ -146,8 +146,8 @@ export default function RegistrationCountdownBar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {/* 在学生 / 新入生 切替（コンパクト） */}
-          <div className="inline-flex rounded-lg border border-zinc-200/80 bg-zinc-50 p-0.5 text-[11px]">
+          {/* 在学生 / 新入生 切替（PCのみ常時表示・スマホは日程表展開内へ） */}
+          <div className="hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-0.5 text-[11px] sm:inline-flex">
             <button
               type="button"
               onClick={() => changeTrack("current")}
@@ -176,7 +176,7 @@ export default function RegistrationCountdownBar() {
             type="button"
             onClick={() => setOpen((prev) => !prev)}
             aria-expanded={open}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200/80 bg-white px-2.5 py-1 text-[11px] font-bold text-zinc-600 transition hover:border-[#8e1728]/40 hover:text-[#8e1728]"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200/80 bg-white px-2.5 py-1.5 text-[11px] font-bold text-zinc-600 transition hover:border-[#8e1728]/40 hover:text-[#8e1728] sm:py-1"
           >
             日程表
             <ChevronDown
@@ -188,7 +188,38 @@ export default function RegistrationCountdownBar() {
 
       {/* クリック時だけ展開される春・秋1〜3次一覧 */}
       {open && (
-        <div className="border-t border-zinc-200/70 bg-white px-4 py-3.5">
+        <div className="border-t border-zinc-200/70 bg-white px-3.5 py-3.5 sm:px-4">
+          {/* スマホ専用：在学生 / 新入生 切替 */}
+          <div className="mb-3 flex items-center justify-between gap-2 border-b border-zinc-100 pb-2.5 sm:hidden">
+            <span className="text-[11px] font-bold text-zinc-500">
+              表示する日程区分
+            </span>
+            <div className="inline-flex rounded-lg border border-zinc-200/80 bg-zinc-50 p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => changeTrack("current")}
+                className={`cursor-pointer rounded-md px-3 py-1 font-bold transition ${
+                  track === "current"
+                    ? "bg-white text-zinc-900 shadow-2xs"
+                    : "text-zinc-500"
+                }`}
+              >
+                在学生
+              </button>
+              <button
+                type="button"
+                onClick={() => changeTrack("freshman")}
+                className={`cursor-pointer rounded-md px-3 py-1 font-bold transition ${
+                  track === "freshman"
+                    ? "bg-white text-zinc-900 shadow-2xs"
+                    : "text-zinc-500"
+                }`}
+              >
+                新入生
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(
               [
@@ -220,7 +251,7 @@ export default function RegistrationCountdownBar() {
                         }`}
                       >
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-bold text-zinc-900">
                               {p.roundLabel}
                             </span>
@@ -254,7 +285,7 @@ export default function RegistrationCountdownBar() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[10px] text-zinc-400">
+          <p className="mt-3 text-[10px] leading-relaxed text-zinc-400">
             ※GEC・全学オープン科目・教育学部等の基準日程です。学部ごとの詳細や最新時刻は必ず MyWaseda を確認してください。
           </p>
         </div>
